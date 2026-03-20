@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+{% block title %}{{ team.name }} - 战队详情{% endblock %}
+
+{% block content %}
+<style>
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 24px;
+    transition: color 0.2s;
+  }
+
+  .back-link:hover {
+    color: var(--text-primary);
+  }
+
+  .team-hero {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 36px;
+    margin-bottom: 24px;
+  }
+
+  .team-hero-top {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    margin-bottom: 28px;
+  }
+
+  .team-logo-xl {
+    width: 120px;
+    height: 120px;
+    border-radius: 20px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .team-logo-xl img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 16px;
+  }
+
+  .team-logo-fallback {
+    font-size: 42px;
+    font-weight: 800;
+    color: var(--accent-primary);
+  }
+
+  .team-heading {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .team-title {
+    font-size: 34px;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+    line-height: 1.2;
+  }
+
+  .team-subinfo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .tag-region {
+    background: rgba(124,58,237,0.12);
+    color: var(--accent-purple);
+  }
+
+  .tag-acronym {
+    background: rgba(0,119,182,0.12);
+    color: var(--accent-blue);
+  }
+
+  .tag-source {
+    background: rgba(42,157,143,0.12);
+    color: var(--accent-green);
+  }
+
+  .team-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .mini-stat {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+  }
+
+  .mini-stat-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  .mini-stat-value {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .section-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 28px;
+    margin-bottom: 24px;
+  }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 20px;
+  }
+
+  .section-title svg {
+    width: 22px;
+    height: 22px;
+    color: var(--accent-primary);
+  }
+
+  .players-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  .player-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.2s ease;
+  }
+
+  .player-card:hover {
+    background: var(--bg-card);
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow);
+  }
+
+  .player-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(232,93,4,0.12), rgba(244,140,6,0.12));
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .player-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .player-fallback {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent-primary);
+  }
+
+  .player-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .player-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .player-meta {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .raw-data-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+  }
+
+  .raw-data-toggle:hover {
+    color: var(--text-primary);
+    border-color: var(--border-hover);
+  }
+
+  .raw-data-content {
+    display: none;
+    margin-top: 16px;
+    padding: 20px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow-x: auto;
+  }
+
+  .raw-data-content.active {
+    display: block;
+  }
+
+  .raw-data-content pre {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 36px 20px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 768px) {
+    .team-hero {
+      padding: 24px;
+    }
+
+    .team-hero-top {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .team-title {
+      font-size: 26px;
+    }
+
+    .team-stats {
+      grid-template-columns: 1fr;
+    }
+
+    .players-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<a href="/teams" class="back-link">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M19 12H5M12 19l-7-7 7-7"/>
+  </svg>
+  返回战队列表
+</a>
+
+<div class="team-hero animate-fade-in">
+  <div class="team-hero-top">
+    <div class="team-logo-xl">
+      {% if team.logo_url %}
+        <img
+          src="{{ team.logo_url }}"
+          alt="{{ team.name }}"
+          onerror="this.onerror=null;this.src='/static/default-team.png';"
+        >
+      {% else %}
+        <div class="team-logo-fallback">{{ team.name[:1] }}</div>
+      {% endif %}
+    </div>
+
+    <div class="team-heading">
+      <div class="team-title">{{ team.name }}</div>
+      <div class="team-subinfo">
+        {% if team.region %}
+          <span class="tag tag-region">{{ team.region }}</span>
+        {% endif %}
+        {% if team.acronym %}
+          <span class="tag tag-acronym">{{ team.acronym }}</span>
+        {% endif %}
+        <span class="tag tag-source">VLR 数据源</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="team-stats">
+    <div class="mini-stat">
+      <div class="mini-stat-label">本地战队编号</div>
+      <div class="mini-stat-value">#{{ team.id }}</div>
+    </div>
+    <div class="mini-stat">
+      <div class="mini-stat-label">外部来源编号</div>
+      <div class="mini-stat-value">{{ team.source_team_id }}</div>
+    </div>
+    <div class="mini-stat">
+      <div class="mini-stat-label">当前成员数</div>
+      <div class="mini-stat-value">{{ players|length }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="section-card animate-fade-in" style="animation-delay: 0.08s">
+  <div class="section-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+      <circle cx="9" cy="7" r="4"></circle>
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+    </svg>
+    战队成员
+  </div>
+
+  {% if players %}
+    <div class="players-grid">
+      {% for player in players %}
+        <a href="/players/{{ player.id }}/view" class="player-card">
+          <div class="player-avatar">
+            {% if player.image_url %}
+              <img
+                src="{{ player.image_url }}"
+                alt="{{ player.nickname }}"
+                onerror="this.onerror=null;this.src='/static/default-player.png';"
+              >
+            {% else %}
+              <div class="player-fallback">{{ player.nickname[:1] }}</div>
+            {% endif %}
+          </div>
+
+          <div class="player-info">
+            <div class="player-name">{{ player.nickname }}</div>
+            <div class="player-meta">
+              {% if player.real_name %}{{ player.real_name }}{% else %}暂无姓名信息{% endif %}
+              {% if player.role %} · {{ player.role }}{% endif %}
+              {% if player.nationality %} · {{ player.nationality }}{% endif %}
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      该战队暂未关联选手信息。
+    </div>
+  {% endif %}
+</div>
+
+
+{% endblock %}

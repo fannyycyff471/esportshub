@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}编辑帖子 - 交流社区{% endblock %}
+
+{% block content %}
+<style>
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 24px;
+    transition: color 0.2s;
+  }
+
+  .back-link:hover {
+    color: var(--accent-primary);
+  }
+
+  .edit-post-container {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .edit-post-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 32px;
+  }
+
+  .edit-post-header {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .edit-post-header svg {
+    width: 28px;
+    height: 28px;
+    color: var(--accent-primary);
+  }
+
+  .form-group {
+    margin-bottom: 24px;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 14px 18px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    font-size: 15px;
+    transition: all 0.2s;
+  }
+
+  .form-input:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px rgba(232,93,4,0.1);
+  }
+
+  .form-textarea {
+    width: 100%;
+    min-height: 200px;
+    padding: 14px 18px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    font-size: 15px;
+    line-height: 1.7;
+    resize: vertical;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+
+  .form-textarea:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px rgba(232,93,4,0.1);
+  }
+
+  .form-hint {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  .form-actions {
+    display: flex;
+    gap: 16px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 32px;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-save:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(232,93,4,0.4);
+  }
+
+  .btn-cancel {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 32px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .btn-cancel:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .alert {
+    padding: 14px 18px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  .alert-error {
+    background: rgba(230,57,70,0.1);
+    border: 1px solid rgba(230,57,70,0.2);
+    color: var(--accent-red);
+  }
+
+  .current-image {
+    margin-bottom: 16px;
+  }
+
+  .current-image img {
+    max-width: 100%;
+    max-height: 200px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+
+  .current-image-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+</style>
+
+<a href="/community/post/{{ post.id }}" class="back-link">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M19 12H5M12 19l-7-7 7-7"/>
+  </svg>
+  返回帖子
+</a>
+
+<div class="edit-post-container">
+  <div class="edit-post-card animate-fade-in">
+    <div class="edit-post-header">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+      </svg>
+      编辑帖子
+    </div>
+
+    {% if error %}
+      <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/community/post/{{ post.id }}/edit">
+      <div class="form-group">
+        <label class="form-label">标题 *</label>
+        <input type="text" name="title" class="form-input" placeholder="请输入帖子标题（2-100字）" required minlength="2" maxlength="100" value="{{ post.title }}">
+        <div class="form-hint">标题应简洁明了，概括帖子主要内容</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">内容 *</label>
+        <textarea name="content" class="form-textarea" placeholder="分享你的想法、观点或问题..." required minlength="10">{{ post.content }}</textarea>
+        <div class="form-hint">至少输入10个字符，支持纯文本格式</div>
+      </div>
+
+      {% if post.image_url %}
+      <div class="form-group">
+        <label class="form-label">当前图片</label>
+        <div class="current-image">
+          <img src="{{ post.image_url }}" alt="帖子图片">
+        </div>
+        <div class="form-hint">图片暂不支持修改，如需更换请删除帖子重新发布</div>
+      </div>
+      {% endif %}
+
+      <div class="form-actions">
+        <button type="submit" class="btn-save">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          保存修改
+        </button>
+        <a href="/community/post/{{ post.id }}" class="btn-cancel">取消</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

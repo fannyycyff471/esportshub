@@ -1,0 +1,520 @@
+{% extends "base.html" %}
+{% block title %}{{ player.nickname }} - 选手详情{% endblock %}
+
+{% block content %}
+<style>
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 24px;
+    transition: color 0.2s;
+  }
+
+  .back-link:hover {
+    color: var(--text-primary);
+  }
+
+  .player-hero {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 36px;
+    margin-bottom: 24px;
+  }
+
+  .player-hero-top {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    margin-bottom: 28px;
+  }
+
+  .player-avatar-xl {
+    width: 132px;
+    height: 132px;
+    border-radius: 24px;
+    overflow: hidden;
+    background: linear-gradient(135deg, rgba(0,119,182,0.10), rgba(124,58,237,0.10));
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .player-avatar-xl img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .player-avatar-fallback {
+    font-size: 42px;
+    font-weight: 800;
+    color: var(--accent-blue);
+  }
+
+  .player-heading {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .player-title {
+    font-size: 34px;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    line-height: 1.2;
+  }
+
+  .player-subtitle {
+    font-size: 16px;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+  }
+
+  .player-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .tag-role {
+    background: rgba(232,93,4,0.12);
+    color: var(--accent-primary);
+  }
+
+  .tag-country {
+    background: rgba(42,157,143,0.12);
+    color: var(--accent-green);
+  }
+
+  .tag-source {
+    background: rgba(0,119,182,0.12);
+    color: var(--accent-blue);
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .info-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 18px;
+  }
+
+  .info-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  .info-value {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.3;
+    word-break: break-word;
+  }
+
+  .section-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 28px;
+    margin-bottom: 24px;
+  }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 20px;
+  }
+
+  .section-title svg {
+    width: 22px;
+    height: 22px;
+    color: var(--accent-primary);
+  }
+
+  .team-link-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.2s ease;
+  }
+
+  .team-link-card:hover {
+    background: var(--bg-card);
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow);
+  }
+
+  .team-logo {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .team-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 10px;
+  }
+
+  .team-logo-fallback {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--accent-primary);
+  }
+
+  .team-main {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .team-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .team-meta {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .agent-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .agent-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    transition: all 0.2s ease;
+  }
+
+  .agent-card:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow);
+  }
+
+  .agent-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .agent-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .agent-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .agent-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-transform: capitalize;
+  }
+
+  .agent-usage {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .agent-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .agent-stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .agent-stat-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+
+  .agent-stat-value {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px 16px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 900px) {
+    .player-hero {
+      padding: 24px;
+    }
+
+    .player-hero-top {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .player-title {
+      font-size: 26px;
+    }
+
+    .info-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .info-grid,
+    .agent-stats {
+      grid-template-columns: 1fr;
+    }
+
+    .agent-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<a href="/players" class="back-link">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M19 12H5M12 19l-7-7 7-7"/>
+  </svg>
+  返回选手列表
+</a>
+
+<div class="player-hero animate-fade-in">
+  <div class="player-hero-top">
+    <div class="player-avatar-xl">
+      {% if player.image_url %}
+        <img
+          src="{{ player.image_url }}"
+          alt="{{ player.nickname }}"
+          onerror="this.onerror=null;this.src='/static/default-player.png';"
+        >
+      {% else %}
+        <div class="player-avatar-fallback">{{ player.nickname[:1] }}</div>
+      {% endif %}
+    </div>
+
+    <div class="player-heading">
+      <div class="player-title">{{ player.nickname }}</div>
+      <div class="player-subtitle">
+        {% if player.real_name %}
+          {{ player.real_name }}
+        {% else %}
+          暂无真实姓名信息
+        {% endif %}
+      </div>
+
+      <div class="player-tags">
+        {% if player.role %}
+          <span class="tag tag-role">{{ player.role }}</span>
+        {% endif %}
+        {% if player.nationality %}
+          <span class="tag tag-country">{{ player.nationality }}</span>
+        {% endif %}
+        <span class="tag tag-source">VLR 数据源</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-label">本地选手编号</div>
+      <div class="info-value">#{{ player.id }}</div>
+    </div>
+    <div class="info-card">
+      <div class="info-label">外部来源编号</div>
+      <div class="info-value">{{ player.source_player_id }}</div>
+    </div>
+    <div class="info-card">
+      <div class="info-label">选手昵称</div>
+      <div class="info-value">{{ player.nickname }}</div>
+    </div>
+    <div class="info-card">
+      <div class="info-label">所属战队</div>
+      <div class="info-value">{% if player.team %}{{ player.team.name }}{% else %}暂无{% endif %}</div>
+    </div>
+  </div>
+</div>
+
+<div class="section-card animate-fade-in" style="animation-delay: 0.08s">
+  <div class="section-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M3 20h18"></path>
+      <path d="M5 20V8l7-5 7 5v12"></path>
+    </svg>
+    所属战队
+  </div>
+
+  {% if player.team %}
+    <a href="/teams/{{ player.team.id }}/view" class="team-link-card">
+      <div class="team-logo">
+        {% if player.team.logo_url %}
+          <img
+            src="{{ player.team.logo_url }}"
+            alt="{{ player.team.name }}"
+            onerror="this.onerror=null;this.src='/static/default-team.png';"
+          >
+        {% else %}
+          <div class="team-logo-fallback">{{ player.team.name[:1] }}</div>
+        {% endif %}
+      </div>
+
+      <div class="team-main">
+        <div class="team-name">{{ player.team.name }}</div>
+        <div class="team-meta">
+          {% if player.team.region %}{{ player.team.region }}{% else %}暂无赛区信息{% endif %}
+          {% if player.team.acronym %} · {{ player.team.acronym }}{% endif %}
+        </div>
+      </div>
+
+      <div style="color: var(--accent-primary); font-weight: 600;">查看战队</div>
+    </a>
+  {% else %}
+    <div class="empty-state">
+      当前未关联所属战队信息。
+    </div>
+  {% endif %}
+</div>
+
+{% if raw and raw.agents %}
+<div class="section-card animate-fade-in" style="animation-delay: 0.12s">
+  <div class="section-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"></path>
+    </svg>
+    特工使用数据
+  </div>
+
+  <div class="agent-grid">
+  {% for agent in raw.agents %}
+    <div class="agent-card">
+      <div class="agent-top">
+        <div class="agent-avatar">
+          <img
+            src="/static/agents/{{ agent.name|lower }}.png"
+            alt="{{ agent.name }}"
+            onerror="this.onerror=null;this.src='/static/default-agent.png';"
+          >
+        </div>
+        <div>
+          <div class="agent-name">{{ agent.name }}</div>
+          <div class="agent-usage">
+            使用场次 {{ agent.count or 0 }} · 占比 {{ agent.percent or 0 }}%
+          </div>
+        </div>
+      </div>
+
+      <div class="agent-stats">
+        <div class="agent-stat">
+          <div class="agent-stat-label">Rating</div>
+          <div class="agent-stat-value">{{ agent.rating or 0 }}</div>
+        </div>
+        <div class="agent-stat">
+          <div class="agent-stat-label">ACS</div>
+          <div class="agent-stat-value">{{ agent.acs or 0 }}</div>
+        </div>
+        <div class="agent-stat">
+          <div class="agent-stat-label">ADR</div>
+          <div class="agent-stat-value">{{ agent.adr or 0 }}</div>
+        </div>
+        <div class="agent-stat">
+          <div class="agent-stat-label">K/D</div>
+          <div class="agent-stat-value">{{ agent.kd or 0 }}</div>
+        </div>
+        <div class="agent-stat">
+          <div class="agent-stat-label">KAST</div>
+          <div class="agent-stat-value">{{ agent.kast or 0 }}%</div>
+        </div>
+        <div class="agent-stat">
+          <div class="agent-stat-label">KPR</div>
+          <div class="agent-stat-value">{{ agent.kpr or 0 }}</div>
+        </div>
+        <div class="agent-stat">
+          <div class="agent-stat-label">APR</div>
+          <div class="agent-stat-value">{{ agent.apr or 0 }}</div>
+        </div>
+        <div class="agent-stat">
+          <div class="agent-stat-label">FKPR</div>
+          <div class="agent-stat-value">{{ agent.fkpr or 0 }}</div>
+        </div>
+        <div class="agent-stat">
+          <div class="agent-stat-label">FDPR</div>
+          <div class="agent-stat-value">{{ agent.fdpr or 0 }}</div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

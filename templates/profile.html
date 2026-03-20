@@ -1,0 +1,1230 @@
+{% extends "base.html" %}
+{% block title %}个人中心 - {{ user.username }}{% endblock %}
+
+{% block content %}
+<style>
+  .profile-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 24px;
+  }
+
+  /* Sidebar */
+  .profile-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .profile-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    text-align: center;
+  }
+
+  .avatar-large {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    font-weight: 700;
+    color: white;
+    margin: 0 auto 16px;
+    box-shadow: 0 4px 16px rgba(232,93,4,0.3);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .avatar-large img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .avatar-upload {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 32px;
+    background: rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .avatar-large:hover .avatar-upload {
+    opacity: 1;
+  }
+
+  .avatar-upload svg {
+    width: 18px;
+    height: 18px;
+    color: white;
+  }
+
+  .avatar-upload input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .profile-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .profile-role {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .profile-menu {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .menu-item:last-child {
+    border-bottom: none;
+  }
+
+  .menu-item:hover,
+  .menu-item.active {
+    background: rgba(232,93,4,0.06);
+    color: var(--accent-primary);
+  }
+
+  .menu-item svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Main Content */
+  .profile-main {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .content-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .card-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  .card-header-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-header-title svg {
+    width: 20px;
+    height: 20px;
+    color: var(--accent-primary);
+  }
+
+  .card-body {
+    padding: 24px;
+  }
+
+  /* Stats Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .stat-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    transition: all 0.2s;
+  }
+
+  .stat-card:hover {
+    border-color: var(--accent-primary);
+    transform: translateY(-2px);
+  }
+
+  .stat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(232,93,4,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+    color: var(--accent-primary);
+  }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  /* Info List */
+  .info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .info-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+  }
+
+  .info-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+
+  .info-label svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .info-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  /* Form Styles */
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 12px 16px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+
+  .form-input:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px rgba(232,93,4,0.1);
+  }
+
+  .form-input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .form-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+
+  .btn-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-save:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(232,93,4,0.35);
+  }
+
+  /* Alert */
+  .alert {
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
+
+  .alert-success {
+    background: rgba(42,157,143,0.1);
+    border: 1px solid rgba(42,157,143,0.2);
+    color: var(--accent-green);
+  }
+
+  .alert-error {
+    background: rgba(230,57,70,0.1);
+    border: 1px solid rgba(230,57,70,0.2);
+    color: var(--accent-red);
+  }
+
+  /* Activity List */
+  .activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .activity-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+    transition: all 0.2s;
+  }
+
+  .activity-item:hover {
+    background: var(--bg-hover);
+  }
+
+  .activity-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(232,93,4,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-primary);
+    flex-shrink: 0;
+  }
+
+  .activity-content {
+    flex: 1;
+  }
+
+  .activity-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .activity-time {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Responsive */
+  @media (max-width: 968px) {
+    .profile-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .profile-sidebar {
+      flex-direction: row;
+      overflow-x: auto;
+    }
+
+    .profile-card {
+      min-width: 200px;
+    }
+
+    .profile-menu {
+      display: flex;
+      min-width: max-content;
+    }
+
+    .menu-item {
+      border-bottom: none;
+      border-right: 1px solid var(--border);
+    }
+
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="page-header">
+  <h1 class="page-title">个人中心</h1>
+  <p class="page-subtitle">管理您的账户信息和偏好设置</p>
+</div>
+
+<div class="profile-layout">
+  <!-- Sidebar -->
+  <div class="profile-sidebar">
+    <div class="profile-card">
+      <div class="avatar-large">
+        {% if user.avatar_url %}
+          <img src="{{ user.avatar_url }}" alt="头像">
+        {% else %}
+          {{ user.username[:1]|upper }}
+        {% endif %}
+        <div class="avatar-upload" title="点击更换头像">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          <form id="avatar-form" method="POST" action="/profile/avatar" enctype="multipart/form-data">
+            <input type="file" name="avatar" accept="image/*" onchange="document.getElementById('avatar-form').submit()">
+          </form>
+        </div>
+      </div>
+      <div class="profile-name">{{ user.username }}</div>
+      <div class="profile-role">普通用户</div>
+    </div>
+
+    <div class="profile-menu">
+      <a href="#overview" class="menu-item active" onclick="showTab('overview')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="3" y1="9" x2="21" y2="9"></line>
+          <line x1="9" y1="21" x2="9" y2="9"></line>
+        </svg>
+        基本信息
+      </a>
+      <a href="#posts" class="menu-item" onclick="showTab('posts')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        我的帖子
+      </a>
+      <a href="#likes" class="menu-item" onclick="showTab('likes')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </svg>
+        我的点赞
+      </a>
+      <a href="#reminders" class="menu-item" onclick="showTab('reminders')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        我的预约
+      </a>
+      <a href="#favorites" class="menu-item" onclick="showTab('favorites')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        我的收藏
+      </a>
+      <a href="#settings" class="menu-item" onclick="showTab('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        账户设置
+      </a>
+      <a href="/logout" class="menu-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+        退出登录
+      </a>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="profile-main">
+    <!-- Overview Tab -->
+    <div id="tab-overview" class="tab-content">
+      <!-- Account Info -->
+      <div class="content-card">
+        <div class="card-header-bar">
+          <div class="card-header-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            账户信息
+          </div>
+        </div>
+        <div class="card-body">
+          {% if profile_message %}
+            <div class="alert alert-{{ profile_message_type }}">{{ profile_message }}</div>
+          {% endif %}
+
+          <form method="POST" action="/profile/update">
+            <div class="form-group">
+              <label class="form-label">用户名</label>
+              <input type="text" name="username" class="form-input" value="{{ user.username }}" required minlength="2" maxlength="50">
+              <div class="form-hint">用户名长度2-50个字符，修改后需重新登录</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">注册时间</label>
+              <input type="text" class="form-input" value="{{ user.created_at.strftime('%Y-%m-%d %H:%M') if user.created_at else '未知' }}" disabled>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">账户状态</label>
+              <input type="text" class="form-input" value="正常" disabled style="color: var(--accent-green);">
+            </div>
+
+            <button type="submit" class="btn-save">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+              </svg>
+              保存修改
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div id="tab-settings" class="tab-content" style="display: none;">
+      <div class="content-card">
+        <div class="card-header-bar">
+          <div class="card-header-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+            </svg>
+            修改密码
+          </div>
+        </div>
+        <div class="card-body">
+          {% if message %}
+            <div class="alert alert-{{ message_type }}">{{ message }}</div>
+          {% endif %}
+
+          <form method="POST" action="/profile">
+            <div class="form-group">
+              <label class="form-label">当前密码</label>
+              <input type="password" name="current_password" class="form-input" placeholder="请输入当前密码" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">新密码</label>
+              <input type="password" name="new_password" class="form-input" placeholder="请输入新密码（至少6位）" required minlength="6">
+              <div class="form-hint">密码长度至少6位，建议包含字母和数字</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">确认新密码</label>
+              <input type="password" name="confirm_password" class="form-input" placeholder="请再次输入新密码" required>
+            </div>
+
+            <button type="submit" class="btn-save">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                <polyline points="7 3 7 8 15 8"></polyline>
+              </svg>
+              保存修改
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- My Posts Tab -->
+    <div id="tab-posts" class="tab-content" style="display: none;">
+      <div class="content-card">
+        <div class="card-header-bar">
+          <div class="card-header-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            我的帖子
+          </div>
+        </div>
+        <div class="card-body">
+          {% if user_posts %}
+            <div class="my-posts-list">
+              {% for post in user_posts %}
+                <div class="my-post-item">
+                  <div class="my-post-content">
+                    <h4 class="my-post-title">{{ post.title }}</h4>
+                    <p class="my-post-excerpt">{{ post.content[:100] }}{% if post.content|length > 100 %}...{% endif %}</p>
+                    <div class="my-post-meta">
+                      <span>{{ post.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                      <span>👁 {{ post.view_count }}</span>
+                      <span>❤️ {{ post.like_count }}</span>
+                      <span>💬 {{ post.comment_count }}</span>
+                    </div>
+                  </div>
+                  <div class="my-post-actions">
+                    <a href="/community/post/{{ post.id }}" class="btn-action btn-view" title="查看">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                    </a>
+                    <a href="/community/post/{{ post.id }}/edit" class="btn-action btn-edit" title="编辑">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                      </svg>
+                    </a>
+                    <form method="POST" action="/community/post/{{ post.id }}/delete" style="display: inline;" onsubmit="return confirm('确定要删除这个帖子吗？');">
+                      <button type="submit" class="btn-action btn-delete" title="删除">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-posts">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <p>还没有发布过帖子</p>
+              <a href="/community/new" class="btn-new-post-link">去发布第一个帖子</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- My Likes Tab -->
+    <div id="tab-likes" class="tab-content" style="display: none;">
+      <div class="content-card">
+        <div class="card-header-bar">
+          <div class="card-header-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+            我的点赞
+          </div>
+        </div>
+        <div class="card-body">
+          {% if liked_posts %}
+            <div class="my-likes-list">
+              {% for item in liked_posts %}
+                <a href="/community/post/{{ item.post.id }}" class="my-like-item">
+                  <div class="like-author-avatar">
+                    {% if item.author.avatar_url %}
+                      <img src="{{ item.author.avatar_url }}" alt="{{ item.author.username }}">
+                    {% else %}
+                      {{ item.author.username[0]|upper }}
+                    {% endif %}
+                  </div>
+                  <div class="my-like-content">
+                    <h4 class="my-like-title">{{ item.post.title }}</h4>
+                    <p class="my-like-excerpt">{{ item.post.content[:80] }}{% if item.post.content|length > 80 %}...{% endif %}</p>
+                    <div class="my-like-meta">
+                      <span>{{ item.author.username }}</span>
+                      <span>{{ item.post.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                      <span>❤️ {{ item.post.like_count }}</span>
+                      <span>💬 {{ item.post.comment_count }}</span>
+                    </div>
+                  </div>
+                  <div class="like-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    </svg>
+                  </div>
+                </a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-likes">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+              <p>还没有点赞过任何帖子</p>
+              <a href="/community" class="btn-new-post-link">去社区逛逛</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- My Reminders Tab -->
+    <div id="tab-reminders" class="tab-content" style="display: none;">
+      <div class="content-card">
+        <div class="card-header-bar">
+          <div class="card-header-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            我的预约
+          </div>
+        </div>
+        <div class="card-body">
+          {% if my_reminders %}
+            <div class="my-reminders-list">
+              {% for item in my_reminders %}
+                <div class="my-reminder-item">
+                  <div class="reminder-match-info">
+                    <div class="reminder-teams">
+                      <span class="team-name">{{ item.match.team_a or 'TBD' }}</span>
+                      <span class="vs-text">VS</span>
+                      <span class="team-name">{{ item.match.team_b or 'TBD' }}</span>
+                    </div>
+                    <div class="reminder-meta">
+                      {% if item.match.league %}
+                        <span class="reminder-league">{{ item.match.league }}</span>
+                      {% endif %}
+                      <span class="reminder-time">
+                        {% if item.match.start_time %}
+                          {{ item.match.start_time[:10] }} {{ item.match.start_time[11:16] }}
+                        {% else %}
+                          时间待定
+                        {% endif %}
+                      </span>
+                      {% if item.match.status == 'running' or item.match.status == 'live' %}
+                        <span class="reminder-status status-live">进行中</span>
+                      {% elif item.match.status == 'finished' %}
+                        <span class="reminder-status status-finished">已结束</span>
+                      {% else %}
+                        <span class="reminder-status status-upcoming">未开始</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <div class="reminder-actions">
+                    <a href="/matches/{{ item.match.id }}/view" class="btn-action btn-view" title="查看比赛">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                    </a>
+                    <form method="POST" action="/matches/{{ item.match.id }}/reminder" style="display: inline;">
+                      <button type="submit" class="btn-action btn-delete" title="取消预约">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-reminders">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <p>还没有预约任何比赛</p>
+              <a href="/matches" class="btn-new-post-link">去预约比赛</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- My Favorites Tab -->
+    <div id="tab-favorites" class="tab-content" style="display: none;">
+      <div class="content-card">
+        <div class="card-header-bar">
+          <div class="card-header-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            我的收藏
+          </div>
+        </div>
+        <div class="card-body">
+          {% if my_favorites %}
+            <div class="my-reminders-list">
+              {% for item in my_favorites %}
+                <div class="my-reminder-item">
+                  <div class="reminder-match-info">
+                    <div class="reminder-teams">
+                      <span class="team-name">{{ item.match.team_a or 'TBD' }}</span>
+                      <span class="vs-text">VS</span>
+                      <span class="team-name">{{ item.match.team_b or 'TBD' }}</span>
+                    </div>
+                    <div class="reminder-meta">
+                      {% if item.match.league %}
+                        <span class="reminder-league">{{ item.match.league }}</span>
+                      {% endif %}
+                      <span class="reminder-time">
+                        {% if item.match.start_time %}
+                          {{ item.match.start_time[:10] }} {{ item.match.start_time[11:16] }}
+                        {% else %}
+                          时间待定
+                        {% endif %}
+                      </span>
+                      {% if item.match.status == 'running' or item.match.status == 'live' %}
+                        <span class="reminder-status status-live">进行中</span>
+                      {% elif item.match.status == 'finished' %}
+                        <span class="reminder-status status-finished">已结束</span>
+                      {% else %}
+                        <span class="reminder-status status-upcoming">未开始</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <div class="reminder-actions">
+                    <a href="/matches/{{ item.match.id }}/view" class="btn-action btn-view" title="查看比赛">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                    </a>
+                    <form method="POST" action="/matches/{{ item.match.id }}/favorite" style="display: inline;">
+                      <button type="submit" class="btn-action btn-favorite-active" title="取消收藏">
+                        <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                        </svg>
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty-reminders">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+              <p>还没有收藏任何比赛</p>
+              <a href="/matches" class="btn-new-post-link">去浏览比赛</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .my-posts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .my-post-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 16px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+    transition: all 0.2s;
+  }
+
+  .my-post-item:hover {
+    background: var(--bg-hover);
+  }
+
+  .my-post-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .my-post-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+
+  .my-post-excerpt {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+
+  .my-post-meta {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .my-post-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: 16px;
+  }
+
+  .btn-action {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    background: transparent;
+  }
+
+  .btn-action svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .btn-view {
+    color: var(--text-secondary);
+    background: var(--bg-card);
+  }
+
+  .btn-view:hover {
+    color: var(--accent-primary);
+    background: rgba(232,93,4,0.1);
+  }
+
+  .btn-edit {
+    color: var(--text-secondary);
+    background: var(--bg-card);
+  }
+
+  .btn-edit:hover {
+    color: var(--accent-blue);
+    background: rgba(67,97,238,0.1);
+  }
+
+  .btn-delete {
+    color: var(--text-secondary);
+    background: var(--bg-card);
+  }
+
+  .btn-delete:hover {
+    color: var(--accent-red);
+    background: rgba(230,57,70,0.1);
+  }
+
+  .btn-favorite-active {
+    color: var(--accent-yellow);
+    background: rgba(250,204,21,0.15);
+  }
+
+  .btn-favorite-active:hover {
+    color: var(--accent-yellow);
+    background: rgba(250,204,21,0.25);
+  }
+
+  .btn-favorite-active svg {
+    fill: currentColor;
+  }
+
+  .empty-posts {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-secondary);
+  }
+
+  .empty-posts svg {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+  }
+
+  .btn-new-post-link {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 10px 20px;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+    text-decoration: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .btn-new-post-link:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(232,93,4,0.35);
+  }
+
+  /* My Likes Styles */
+  .my-likes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .my-like-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+    transition: all 0.2s;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .my-like-item:hover {
+    background: var(--bg-hover);
+    transform: translateY(-2px);
+  }
+
+  .like-author-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: white;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .like-author-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .my-like-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .my-like-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 6px;
+  }
+
+  .my-like-excerpt {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+
+  .my-like-meta {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .like-icon {
+    color: var(--accent-red);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+  }
+
+  .like-icon svg {
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+  }
+
+  .empty-likes {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-secondary);
+  }
+
+  .empty-likes svg {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+    color: var(--accent-red);
+  }
+
+  /* My Reminders Styles */
+  .my-reminders-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .my-reminder-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+    transition: all 0.2s;
+  }
+
+  .my-reminder-item:hover {
+    background: var(--bg-hover);
+  }
+
+  .reminder-match-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .reminder-teams {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .reminder-teams .team-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .reminder-teams .vs-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-primary);
+    padding: 4px 10px;
+    background: rgba(232,93,4,0.1);
+    border-radius: 6px;
+  }
+
+  .reminder-meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .reminder-league {
+    color: var(--accent-purple);
+    font-weight: 600;
+  }
+
+  .reminder-status {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .status-live {
+    background: rgba(34,197,94,0.15);
+    color: var(--accent-green);
+  }
+
+  .status-finished {
+    background: var(--bg-hover);
+    color: var(--text-muted);
+  }
+
+  .status-upcoming {
+    background: rgba(232,93,4,0.15);
+    color: var(--accent-primary);
+  }
+
+  .reminder-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: 16px;
+  }
+
+  .empty-reminders {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-secondary);
+  }
+
+  .empty-reminders svg {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+    color: var(--accent-purple);
+  }
+</style>
+
+<script>
+function showTab(tabName) {
+  // Hide all tabs
+  document.querySelectorAll('.tab-content').forEach(tab => {
+    tab.style.display = 'none';
+  });
+
+  // Show selected tab
+  document.getElementById('tab-' + tabName).style.display = 'block';
+
+  // Update menu active state
+  document.querySelectorAll('.menu-item').forEach(item => {
+    item.classList.remove('active');
+  });
+  event.target.classList.add('active');
+}
+</script>
+{% endblock %}

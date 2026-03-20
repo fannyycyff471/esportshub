@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+{% block title %}赛事分类 - Esports Hub{% endblock %}
+
+{% block content %}
+<style>
+  .categories-header {
+    margin-bottom: 32px;
+  }
+
+  .categories-header h1 {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+
+  .categories-header p {
+    color: var(--text-secondary);
+    font-size: 15px;
+  }
+
+  .category-section {
+    margin-bottom: 40px;
+  }
+
+  .category-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .category-title h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .category-title .category-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .category-title.tier-s .category-icon {
+    background: linear-gradient(135deg, #ffd700, #ffaa00);
+    color: #000;
+  }
+
+  .category-title.tier-a .category-icon {
+    background: linear-gradient(135deg, #c0c0c0, #808080);
+    color: #000;
+  }
+
+  .category-title.tier-b .category-icon {
+    background: linear-gradient(135deg, #cd7f32, #8b4513);
+    color: #fff;
+  }
+
+  .subcategory-section {
+    margin-bottom: 32px;
+  }
+
+  .subcategory-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .subcategory-header h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .subcategory-header .region-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-purple);
+  }
+
+  .leagues-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+  }
+
+  .league-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    text-decoration: none;
+    color: var(--text-primary);
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .league-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, var(--accent-primary), var(--accent-secondary));
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  .league-card:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-hover);
+    transform: translateX(4px);
+    box-shadow: var(--shadow);
+  }
+
+  .league-card:hover::before {
+    opacity: 1;
+  }
+
+  .league-icon-small {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(59,130,246,0.2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent-purple);
+    flex-shrink: 0;
+  }
+
+  .league-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .league-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .league-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .league-arrow {
+    width: 20px;
+    height: 20px;
+    color: var(--text-muted);
+    opacity: 0;
+    transform: translateX(-10px);
+    transition: all 0.25s ease;
+  }
+
+  .league-card:hover .league-arrow {
+    opacity: 1;
+    transform: translateX(0);
+    color: var(--accent-primary);
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius);
+    background: rgba(139,92,246,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-purple);
+  }
+
+  .stat-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .stat-content h4 {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+  }
+
+  .stat-content p {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 768px) {
+    .categories-header h1 {
+      font-size: 24px;
+    }
+
+    .leagues-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .stats-row {
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stat-card {
+      padding: 16px;
+    }
+  }
+</style>
+
+<div class="categories-header animate-fade-in">
+  <h1>赛事分类</h1>
+  <p>按赛事级别与赛区浏览所有比赛</p>
+</div>
+
+{% set total_leagues = namespace(count=0) %}
+{% for level1, level2_map in grouped.items() %}
+  {% for level2, leagues in level2_map.items() %}
+    {% set total_leagues.count = total_leagues.count + leagues|length %}
+  {% endfor %}
+{% endfor %}
+
+<div class="stats-row animate-fade-in" style="animation-delay: 0.05s">
+  <div class="stat-card">
+    <div class="stat-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+        <polyline points="2 17 12 22 22 17"></polyline>
+        <polyline points="2 12 12 17 22 12"></polyline>
+      </svg>
+    </div>
+    <div class="stat-content">
+      <h4>{{ total_leagues.count }}</h4>
+      <p>总联赛数</p>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: rgba(255,107,53,0.15); color: var(--accent-primary);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+        <line x1="16" y1="2" x2="16" y2="6"></line>
+        <line x1="8" y1="2" x2="8" y2="6"></line>
+        <line x1="3" y1="10" x2="21" y2="10"></line>
+      </svg>
+    </div>
+    <div class="stat-content">
+      <h4>{{ grouped|length }}</h4>
+      <p>赛事级别</p>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon" style="background: rgba(16,185,129,0.15); color: var(--accent-green);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="2" y1="12" x2="22" y2="12"></line>
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+      </svg>
+    </div>
+    <div class="stat-content">
+      <h4>全球</h4>
+      <p>覆盖区域</p>
+    </div>
+  </div>
+</div>
+
+{% for level1, level2_map in grouped.items() %}
+<div class="category-section animate-fade-in" style="animation-delay: {{ loop.index * 0.1 }}s">
+  <div class="category-title {% if 'S' in level1 %}tier-s{% elif 'A' in level1 %}tier-a{% else %}tier-b{% endif %}">
+    <div class="category-icon">
+      {% if 'S' in level1 %}🏆{% elif 'A' in level1 %}🥈{% else %}🥉{% endif %}
+    </div>
+    <h2>{{ level1 }}</h2>
+  </div>
+
+  {% for level2, leagues in level2_map.items() %}
+  <div class="subcategory-section">
+    <div class="subcategory-header">
+      <div class="region-dot"></div>
+      <h3>{{ level2 }}</h3>
+    </div>
+
+    <div class="leagues-grid">
+      {% for league in leagues %}
+      <a href="/league/{{ league|urlencode }}" class="league-card">
+        <div class="league-icon-small">{{ league[:1] }}</div>
+        <div class="league-info">
+          <div class="league-name">{{ league }}</div>
+          <div class="league-meta">{{ level1 }} · {{ level2 }}</div>
+        </div>
+        <svg class="league-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

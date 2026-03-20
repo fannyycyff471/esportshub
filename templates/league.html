@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+{% block title %}{{ league }} - Esports Hub{% endblock %}
+
+{% block content %}
+<style>
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 24px;
+    transition: color 0.2s;
+  }
+
+  .back-link:hover {
+    color: var(--text-primary);
+  }
+
+  .league-header {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 32px 40px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .league-info {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .league-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, rgba(139,92,246,0.3), rgba(59,130,246,0.3));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 700;
+    color: white;
+  }
+
+  .league-title-section h1 {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .league-stats {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+
+  .league-stat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .matches-grid {
+    display: grid;
+    gap: 16px;
+  }
+
+  .match-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 24px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .match-card:hover {
+    border-color: var(--border-hover);
+    background: var(--bg-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .match-time {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 80px;
+    padding-right: 24px;
+    border-right: 1px solid var(--border);
+  }
+
+  .match-time .date {
+    font-size: 13px;
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+
+  .match-time .time {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-top: 2px;
+  }
+
+  .match-info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .match-teams {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .team {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .team-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .team-name.winner {
+    color: var(--accent-green);
+  }
+
+  .vs-divider {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 500;
+    padding: 4px 12px;
+    background: var(--bg-secondary);
+    border-radius: 6px;
+  }
+
+  .match-score {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 80px;
+  }
+
+  .score-display {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: 2px;
+  }
+
+  .score-display .winner {
+    color: var(--accent-green);
+  }
+
+  .bo-info {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .match-status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    min-width: 100px;
+  }
+
+  .match-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 80px 24px;
+    color: var(--text-secondary);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+  }
+
+  .empty-state svg {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+  }
+
+  @media (max-width: 768px) {
+    .league-header {
+      flex-direction: column;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .league-info {
+      flex-direction: column;
+    }
+
+    .match-card {
+      grid-template-columns: 1fr;
+      gap: 16px;
+      padding: 16px;
+    }
+
+    .match-time {
+      flex-direction: row;
+      justify-content: space-between;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      padding-right: 0;
+      padding-bottom: 16px;
+      min-width: auto;
+    }
+
+    .match-teams {
+      justify-content: center;
+    }
+
+    .match-score {
+      flex-direction: row;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .match-status {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      min-width: auto;
+    }
+  }
+</style>
+
+<a href="/matches" class="back-link">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M19 12H5M12 19l-7-7 7-7"/>
+  </svg>
+  返回比赛列表
+</a>
+
+<div class="league-header animate-fade-in">
+  <div class="league-info">
+    <div class="league-icon">{{ league[:1] }}</div>
+    <div class="league-title-section">
+      <h1>{{ league }}</h1>
+      <div class="league-stats">
+        <div class="league-stat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          {{ matches|length }} 场比赛
+        </div>
+        <div class="league-stat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          最近更新
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if matches %}
+<div class="matches-grid">
+  {% for m in matches %}
+  <a href="/matches/{{ m.id }}/view" class="match-card animate-fade-in" style="animation-delay: {{ loop.index * 0.05 }}s">
+    <div class="match-time">
+      {% if m.start_time %}
+        <span class="date">{{ m.start_time[:10] }}</span>
+        <span class="time">{{ m.start_time[11:16] }}</span>
+      {% else %}
+        <span class="date">待定</span>
+        <span class="time">--:--</span>
+      {% endif %}
+    </div>
+
+    <div class="match-info">
+      <div class="match-teams">
+        <div class="team">
+          <span class="team-name {% if m.winner == m.team_a %}winner{% endif %}">{{ m.team_a or "TBD" }}</span>
+        </div>
+        <span class="vs-divider">VS</span>
+        <div class="team">
+          <span class="team-name {% if m.winner == m.team_b %}winner{% endif %}">{{ m.team_b or "TBD" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="match-score">
+      {% if m.status == 'finished' %}
+        <div class="score-display">
+          <span class="{% if m.score_a > m.score_b %}winner{% endif %}">{{ m.score_a or 0 }}</span>
+          <span style="color: var(--text-muted)">:</span>
+          <span class="{% if m.score_b > m.score_a %}winner{% endif %}">{{ m.score_b or 0 }}</span>
+        </div>
+      {% else %}
+        <div class="score-display" style="color: var(--text-muted)">- : -</div>
+      {% endif %}
+      <span class="bo-info">BO{{ m.bo or '?' }}</span>
+    </div>
+
+    <div class="match-status">
+      {% if m.status == 'running' or m.status == 'live' %}
+        <span class="badge badge-live">进行中</span>
+      {% elif m.status == 'finished' %}
+        <span class="badge badge-finished">已结束</span>
+      {% else %}
+        <span class="badge badge-upcoming">未开始</span>
+      {% endif %}
+      <span class="match-meta">ID: {{ m.id }}</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+    <line x1="16" y1="2" x2="16" y2="6"></line>
+    <line x1="8" y1="2" x2="8" y2="6"></line>
+    <line x1="3" y1="10" x2="21" y2="10"></line>
+  </svg>
+  <h3 style="margin-bottom: 8px; color: var(--text-primary);">暂无比赛数据</h3>
+  <p>该联赛暂时没有比赛记录</p>
+</div>
+{% endif %}
+{% endblock %}

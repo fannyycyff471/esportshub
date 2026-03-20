@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+{% block title %}交流社区 - Esports Hub{% endblock %}
+
+{% block content %}
+<style>
+  .community-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+
+  .btn-new-post {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .btn-new-post:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(232,93,4,0.35);
+  }
+
+  .posts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .post-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    transition: all 0.2s;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+  }
+
+  .post-card:hover {
+    box-shadow: var(--shadow-lg);
+  }
+
+  .post-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .post-author-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: white;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .post-author-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .post-meta {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .post-author-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .post-time {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .post-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+
+  .post-content {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 16px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .post-image {
+    max-height: 300px;
+    object-fit: contain;
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+    display: block;
+    margin-right: auto;
+  }
+
+  .post-footer {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .post-stat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .post-stat svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .post-stat.liked {
+    color: var(--accent-red);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 80px 24px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+  }
+
+  .empty-state svg {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+    color: var(--text-secondary);
+  }
+
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 32px;
+  }
+
+  .page-btn {
+    padding: 8px 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .page-btn:hover,
+  .page-btn.active {
+    background: var(--accent-primary);
+    border-color: var(--accent-primary);
+    color: white;
+  }
+
+  .page-btn.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>
+
+<div class="page-header">
+  <h1 class="page-title">交流社区</h1>
+  <p class="page-subtitle">分享观点、讨论赛事、结交志同道合的朋友</p>
+</div>
+
+<div class="community-header">
+  <div class="stats-bar" style="display: flex; gap: 24px;">
+    <div class="stat-item">
+      <span style="font-size: 20px; font-weight: 700; color: var(--accent-primary);">{{ total_posts }}</span>
+      <span style="font-size: 13px; color: var(--text-secondary); margin-left: 4px;">帖子</span>
+    </div>
+    <div class="stat-item">
+      <span style="font-size: 20px; font-weight: 700; color: var(--accent-primary);">{{ total_users }}</span>
+      <span style="font-size: 13px; color: var(--text-secondary); margin-left: 4px;">用户</span>
+    </div>
+  </div>
+  {% if session.username %}
+    <a href="/community/new" class="btn-new-post">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      发布帖子
+    </a>
+  {% else %}
+    <a href="/login" class="btn-new-post">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+        <polyline points="10 17 15 12 10 7"></polyline>
+        <line x1="15" y1="12" x2="3" y2="12"></line>
+      </svg>
+      登录后发布
+    </a>
+  {% endif %}
+</div>
+
+{% if posts %}
+<div class="posts-list">
+  {% for post in posts %}
+  <a href="/community/post/{{ post.id }}" class="post-card animate-fade-in" style="animation-delay: {{ loop.index * 0.05 }}s">
+    <div class="post-header">
+      <div class="post-author-avatar">
+        {% if post.author.avatar_url %}
+          <img src="{{ post.author.avatar_url }}" alt="{{ post.author.username }}">
+        {% else %}
+          {{ post.author.username[:1]|upper }}
+        {% endif %}
+      </div>
+      <div class="post-meta">
+        <span class="post-author-name">{{ post.author.username }}</span>
+        <span class="post-time">{{ post.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+      </div>
+    </div>
+
+    <h3 class="post-title">{{ post.title }}</h3>
+    <p class="post-content">{{ post.content }}</p>
+
+    {% if post.image_url %}
+      <img src="{{ post.image_url }}" alt="帖子图片" class="post-image">
+    {% endif %}
+
+    <div class="post-footer">
+      <span class="post-stat {% if post.user_liked %}liked{% endif %}">
+        <svg viewBox="0 0 24 24" fill="{% if post.user_liked %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </svg>
+        {{ post.like_count }}
+      </span>
+      <span class="post-stat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+        </svg>
+        {{ post.comment_count }}
+      </span>
+      <span class="post-stat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        {{ post.view_count }}
+      </span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+{% if total_pages > 1 %}
+<div class="pagination">
+  {% if page > 1 %}
+    <a href="/community?page={{ page - 1 }}" class="page-btn">上一页</a>
+  {% else %}
+    <span class="page-btn disabled">上一页</span>
+  {% endif %}
+
+  {% for p in range(1, total_pages + 1) %}
+    {% if p == page %}
+      <span class="page-btn active">{{ p }}</span>
+    {% else %}
+      <a href="/community?page={{ p }}" class="page-btn">{{ p }}</a>
+    {% endif %}
+  {% endfor %}
+
+  {% if page < total_pages %}
+    <a href="/community?page={{ page + 1 }}" class="page-btn">下一页</a>
+  {% else %}
+    <span class="page-btn disabled">下一页</span>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+  </svg>
+  <h3 style="margin-bottom: 8px; color: var(--text-primary);">暂无帖子</h3>
+  <p style="color: var(--text-secondary);">成为第一个发帖的人吧！</p>
+</div>
+{% endif %}
+{% endblock %}

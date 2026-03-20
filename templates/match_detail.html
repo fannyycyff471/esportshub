@@ -1,0 +1,961 @@
+{% extends "base.html" %}
+{% block title %}{{ match.team_a or 'TBD' }} vs {{ match.team_b or 'TBD' }} - Esports Hub{% endblock %}
+
+{% block content %}
+<style>
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 24px;
+    transition: color 0.2s;
+  }
+
+  .back-link:hover {
+    color: var(--text-primary);
+  }
+
+  .match-hero {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 40px;
+    margin-bottom: 24px;
+  }
+
+  .match-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .match-meta-left {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .league-badge-large {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: rgba(139,92,246,0.15);
+    border: 1px solid rgba(139,92,246,0.3);
+    border-radius: var(--radius);
+    color: var(--accent-purple);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .league-badge-large:hover {
+    background: rgba(139,92,246,0.25);
+  }
+
+  .match-datetime {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-secondary);
+    font-size: 15px;
+  }
+
+  .match-datetime svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .match-status-large {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .bo-badge {
+    padding: 6px 14px;
+    background: var(--bg-hover);
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .teams-showdown {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 40px;
+  }
+
+  .team-showcase {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .team-showcase.winner {
+    position: relative;
+  }
+
+  .team-showcase.winner::before {
+    content: 'WINNER';
+    position: absolute;
+    top: -28px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--accent-green);
+    letter-spacing: 2px;
+  }
+
+  .team-logo-large {
+    width: 120px;
+    height: 120px;
+    border-radius: var(--radius-lg);
+    object-fit: contain;
+    background: var(--bg-secondary);
+    padding: 16px;
+    border: 2px solid var(--border);
+  }
+
+  .team-showcase.winner .team-logo-large {
+    border-color: var(--accent-green);
+    box-shadow: 0 0 30px rgba(16,185,129,0.2);
+  }
+
+  .team-name-large {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: center;
+  }
+
+  .team-showcase.winner .team-name-large {
+    color: var(--accent-green);
+  }
+
+  .score-showdown {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .score-large {
+    font-size: 72px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: 8px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .score-large .winner {
+    color: var(--accent-green);
+    text-shadow: 0 0 30px rgba(16,185,129,0.3);
+  }
+
+  .score-divider {
+    color: var(--text-muted);
+    font-size: 48px;
+    font-weight: 300;
+  }
+
+  .vs-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 4px;
+    padding: 8px 20px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+  }
+
+  .prediction-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 32px;
+    margin-top: 24px;
+  }
+
+  .prediction-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .prediction-header svg {
+    width: 24px;
+    height: 24px;
+    color: var(--accent-primary);
+  }
+
+  .prediction-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .prediction-content {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 40px;
+    align-items: center;
+  }
+
+  .chart-container {
+    position: relative;
+    height: 280px;
+  }
+
+  .prediction-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .prediction-team {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+    border-left: 4px solid transparent;
+  }
+
+  .prediction-team.team-a {
+    border-left-color: var(--accent-primary);
+  }
+
+  .prediction-team.team-b {
+    border-left-color: var(--accent-blue);
+  }
+
+  .prediction-team-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .prediction-prob {
+    font-size: 28px;
+    font-weight: 800;
+  }
+
+  .prediction-team.team-a .prediction-prob {
+    color: var(--accent-primary);
+  }
+
+  .prediction-team.team-b .prediction-prob {
+    color: var(--accent-blue);
+  }
+
+  .confidence-bar {
+    margin-top: 16px;
+    padding: 16px 20px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+  }
+
+  .confidence-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  .confidence-progress {
+    height: 8px;
+    background: var(--bg-hover);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .confidence-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+    border-radius: 4px;
+    transition: width 1s ease;
+  }
+
+  .raw-data-section {
+    margin-top: 24px;
+  }
+
+  .raw-data-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+  }
+
+  .raw-data-toggle:hover {
+    color: var(--text-primary);
+    border-color: var(--border-hover);
+  }
+
+  .raw-data-content {
+    display: none;
+    margin-top: 16px;
+    padding: 20px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow-x: auto;
+  }
+
+  .raw-data-content.active {
+    display: block;
+  }
+
+  .raw-data-content pre {
+    margin: 0;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px;
+    color: var(--text-secondary);
+  }
+
+  .loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent-primary);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 16px;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .error-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--accent-red);
+  }
+
+  /* Match Actions */
+  .match-actions-section {
+    margin-bottom: 24px;
+  }
+
+  .btn-reminder {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 28px;
+    background: var(--bg-card);
+    border: 2px solid var(--accent-primary);
+    border-radius: var(--radius);
+    color: var(--accent-primary);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+
+  .btn-reminder:hover {
+    background: var(--accent-primary);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(232,93,4,0.35);
+  }
+
+  .btn-reminder.reminded {
+    background: rgba(139,92,246,0.1);
+    border-color: var(--accent-purple);
+    color: var(--accent-purple);
+  }
+
+  .btn-reminder.reminded:hover {
+    background: var(--accent-purple);
+    color: white;
+  }
+
+  .btn-reminder svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Favorite Button */
+  .btn-favorite {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 28px;
+    background: var(--bg-card);
+    border: 2px solid var(--accent-yellow);
+    border-radius: var(--radius);
+    color: var(--accent-yellow);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    margin-right: 12px;
+  }
+
+  .btn-favorite:hover {
+    background: var(--accent-yellow);
+    color: var(--bg-primary);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(250,204,21,0.35);
+  }
+
+  .btn-favorite.favorited {
+    background: rgba(250,204,21,0.15);
+    border-color: var(--accent-yellow);
+    color: var(--accent-yellow);
+  }
+
+  .btn-favorite.favorited:hover {
+    background: var(--accent-yellow);
+    color: var(--bg-primary);
+  }
+
+  .btn-favorite svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Comments Section */
+  .comments-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+
+  .comments-header {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .comments-header svg {
+    width: 24px;
+    height: 24px;
+    color: var(--accent-primary);
+  }
+
+  .comment-form {
+    margin-bottom: 32px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .comment-textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 16px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+    transition: all 0.2s;
+    margin-bottom: 16px;
+    font-family: inherit;
+  }
+
+  .comment-textarea:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px rgba(232,93,4,0.1);
+  }
+
+  .btn-submit-comment {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-submit-comment:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(232,93,4,0.35);
+  }
+
+  .comments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .comment-item {
+    display: flex;
+    gap: 16px;
+  }
+
+  .comment-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--bg-secondary), var(--bg-hover));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent-primary);
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .comment-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .comment-content {
+    flex: 1;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  .comment-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .comment-author {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .comment-time {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .comment-text {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .empty-comments {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-secondary);
+  }
+
+  .empty-comments svg {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 12px;
+    opacity: 0.5;
+  }
+
+  .login-prompt {
+    text-align: center;
+    padding: 24px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+    margin-bottom: 24px;
+    color: var(--text-secondary);
+  }
+
+  .login-prompt a {
+    color: var(--accent-primary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .login-prompt a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 968px) {
+    .match-hero {
+      padding: 24px;
+    }
+
+    .teams-showdown {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    .score-large {
+      font-size: 48px;
+    }
+
+    .prediction-content {
+      grid-template-columns: 1fr;
+    }
+
+    .chart-container {
+      height: 240px;
+    }
+  }
+</style>
+
+<a href="/matches" class="back-link">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M19 12H5M12 19l-7-7 7-7"/>
+  </svg>
+  返回比赛列表
+</a>
+
+<div class="match-hero animate-fade-in">
+  <div class="match-header">
+    <div class="match-meta-left">
+      {% if match.league %}
+        <a href="/league/{{ match.league|urlencode }}" class="league-badge-large">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+          </svg>
+          {{ match.league }}
+        </a>
+      {% endif %}
+      <div class="match-datetime">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        {% if match.start_time %}
+          {{ match.start_time[:10] }} {{ match.start_time[11:16] }}
+        {% else %}
+          时间待定
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="match-status-large">
+      <span class="bo-badge">BO{{ match.bo or '?' }}</span>
+      {% if match.status == 'running' or match.status == 'live' %}
+        <span class="badge badge-live">进行中</span>
+      {% elif match.status == 'finished' %}
+        <span class="badge badge-finished">已结束</span>
+      {% else %}
+        <span class="badge badge-upcoming">未开始</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% set opponents = (raw.get("opponents") or []) %}
+  {% set teamA = opponents[0].get("opponent") if opponents|length > 0 else {} %}
+  {% set teamB = opponents[1].get("opponent") if opponents|length > 1 else {} %}
+
+  <div class="teams-showdown">
+    <div class="team-showcase {% if match.winner == match.team_a %}winner{% endif %}">
+      {% if teamA and teamA.get("image_url") %}
+        <img class="team-logo-large" src="{{ teamA.get('image_url') }}" alt="{{ match.team_a }}">
+      {% else %}
+        <div class="team-logo-large" style="display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 36px; font-weight: 700;">
+          {{ (match.team_a or '?')[:1] }}
+        </div>
+      {% endif %}
+      <div class="team-name-large">{{ match.team_a or "TBD" }}</div>
+    </div>
+
+    <div class="score-showdown">
+      <div class="score-large">
+        <span class="{% if match.score_a is not none and match.score_b is not none and match.score_a > match.score_b %}winner{% endif %}">{{ match.score_a if match.score_a is not none else 0 }}</span>
+        <span class="score-divider">:</span>
+        <span class="{% if match.score_a is not none and match.score_b is not none and match.score_b > match.score_a %}winner{% endif %}">{{ match.score_b if match.score_b is not none else 0 }}</span>
+      </div>
+      <span class="vs-text">VS</span>
+    </div>
+
+    <div class="team-showcase {% if match.winner == match.team_b %}winner{% endif %}">
+      {% if teamB and teamB.get("image_url") %}
+        <img class="team-logo-large" src="{{ teamB.get('image_url') }}" alt="{{ match.team_b }}">
+      {% else %}
+        <div class="team-logo-large" style="display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 36px; font-weight: 700;">
+          {{ (match.team_b or '?')[:1] }}
+        </div>
+      {% endif %}
+      <div class="team-name-large">{{ match.team_b or "TBD" }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="prediction-section animate-fade-in" style="animation-delay: 0.1s">
+  <div class="prediction-header">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+    </svg>
+    <h2 class="prediction-title">AI 胜率预测</h2>
+  </div>
+
+  <div id="prediction-loading" class="loading-state">
+    <div class="loading-spinner"></div>
+    <span>正在分析比赛数据...</span>
+  </div>
+
+  <div id="prediction-error" class="error-state" style="display: none;"></div>
+
+  <div id="prediction-result" class="prediction-content" style="display: none;">
+    <div class="chart-container">
+      <canvas id="winrateChart"></canvas>
+    </div>
+
+    <div class="prediction-stats">
+      <div class="prediction-team team-a">
+        <span class="prediction-team-name" id="team-a-name"></span>
+        <span class="prediction-prob"><span id="team-a-prob"></span>%</span>
+      </div>
+      <div class="prediction-team team-b">
+        <span class="prediction-team-name" id="team-b-name"></span>
+        <span class="prediction-prob"><span id="team-b-prob"></span>%</span>
+      </div>
+
+      <div class="confidence-bar">
+        <div class="confidence-label">
+          <span>预测置信度</span>
+          <span id="confidence-value"></span>
+        </div>
+        <div class="confidence-progress">
+          <div class="confidence-fill" id="confidence-fill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Match Actions -->
+<div class="match-actions-section animate-fade-in" style="animation-delay: 0.15s">
+  {% if session.user_id %}
+    <!-- 收藏按钮 - 所有状态的比赛都可以收藏 -->
+    <form method="POST" action="/matches/{{ match.id }}/favorite" style="display: inline;">
+      <button type="submit" class="btn-favorite {% if is_favorited %}favorited{% endif %}">
+        <svg viewBox="0 0 24 24" fill="{% if is_favorited %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        {% if is_favorited %}已收藏{% else %}收藏比赛{% endif %}
+      </button>
+    </form>
+
+    {% if match.status != 'finished' %}
+      <form method="POST" action="/matches/{{ match.id }}/reminder" style="display: inline;">
+        <button type="submit" class="btn-reminder {% if is_reminded %}reminded{% endif %}">
+          <svg viewBox="0 0 24 24" fill="{% if is_reminded %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          {% if is_reminded %}已预约提醒{% else %}预约比赛提醒{% endif %}
+        </button>
+      </form>
+    {% endif %}
+  {% else %}
+    <a href="/login" class="btn-favorite">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+      </svg>
+      登录后收藏
+    </a>
+    <a href="/login" class="btn-reminder">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+      </svg>
+      登录后预约提醒
+    </a>
+  {% endif %}
+</div>
+
+<!-- Comments Section -->
+<div class="comments-section animate-fade-in" style="animation-delay: 0.2s">
+  <div class="comments-header">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+    </svg>
+    比赛讨论 ({{ comments|length }})
+  </div>
+
+  {% if session.username %}
+    <form class="comment-form" method="POST" action="/matches/{{ match.id }}/comment">
+      <textarea class="comment-textarea" name="content" placeholder="发表你对这场比赛的看法..." required></textarea>
+      <button type="submit" class="btn-submit-comment">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+        发表评论
+      </button>
+    </form>
+  {% else %}
+    <div class="login-prompt">
+      <a href="/login">登录</a> 后即可参与讨论
+    </div>
+  {% endif %}
+
+  {% if comments %}
+    <div class="comments-list">
+      {% for comment in comments %}
+        <div class="comment-item">
+          <div class="comment-avatar">
+            {% if comment.author.avatar_url %}
+              <img src="{{ comment.author.avatar_url }}" alt="{{ comment.author.username }}">
+            {% else %}
+              {{ comment.author.username[:1]|upper }}
+            {% endif %}
+          </div>
+          <div class="comment-content">
+            <div class="comment-header">
+              <span class="comment-author">{{ comment.author.username }}</span>
+              <span class="comment-time">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            </div>
+            <div class="comment-text">{{ comment.content }}</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-comments">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+      </svg>
+      <p>暂无评论，来发表第一条评论吧！</p>
+    </div>
+  {% endif %}
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  function colorFromString(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const h = Math.abs(hash) % 360;
+    return `hsl(${h}, 75%, 55%)`;
+  }
+
+  fetch("/api/predict/{{ match.id }}")
+    .then(res => res.json())
+    .then(data => {
+      document.getElementById("prediction-loading").style.display = "none";
+
+      if (data.error) {
+        document.getElementById("prediction-error").innerText = "预测不可用：" + data.error;
+        document.getElementById("prediction-error").style.display = "block";
+        return;
+      }
+
+      const aName = data.team_a;
+      const bName = data.team_b;
+      const aPct = Math.round(data.p_a * 100);
+      const bPct = Math.round(data.p_b * 100);
+      const confPct = Math.round(data.confidence * 100);
+
+      document.getElementById("prediction-result").style.display = "grid";
+      document.getElementById("team-a-name").innerText = aName;
+      document.getElementById("team-b-name").innerText = bName;
+      document.getElementById("team-a-prob").innerText = aPct;
+      document.getElementById("team-b-prob").innerText = bPct;
+      document.getElementById("confidence-value").innerText = confPct + "%";
+      document.getElementById("confidence-fill").style.width = confPct + "%";
+
+      const colorA = colorFromString(aName);
+      const colorB = colorFromString(bName);
+
+      const ctx = document.getElementById("winrateChart");
+
+      if (window.__winrateChart) {
+        window.__winrateChart.destroy();
+      }
+
+      window.__winrateChart = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: [`${aName} ${aPct}%`, `${bName} ${bPct}%`],
+          datasets: [{
+            data: [aPct, bPct],
+            backgroundColor: [colorA, colorB],
+            borderColor: ["rgba(255,255,255,0.1)", "rgba(255,255,255,0.1)"],
+            borderWidth: 2,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "65%",
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                color: "#8b92a8",
+                padding: 20,
+                font: { size: 13, weight: 500 }
+              }
+            }
+          }
+        }
+      });
+    })
+    .catch(() => {
+      document.getElementById("prediction-loading").style.display = "none";
+      document.getElementById("prediction-error").innerText = "预测加载失败，请稍后重试";
+      document.getElementById("prediction-error").style.display = "block";
+    });
+})();
+</script>
+
+<script>
+setInterval(() => {
+  location.reload();
+}, 30000);
+</script>
+{% endblock %}
