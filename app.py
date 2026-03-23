@@ -7,7 +7,11 @@ import numpy as np
 import torch
 import torch.nn as nn
 import requests
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
+
+CHINA_TZ = timezone(timedelta(hours=8))
+
+from models import Match, User, MatchReminder
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -31,7 +35,6 @@ MLP_MODEL_PATH = os.path.join("ml", "mlp_model.pth")
 MLP_SCALER_PATH = os.path.join("ml", "mlp_scaler.pkl")
 VLR_API_BASE = "http://127.0.0.1:8000/api/v1"
 
-
 class MLP(nn.Module):
     def __init__(self, input_dim: int):
         super().__init__()
@@ -48,7 +51,6 @@ class MLP(nn.Module):
 
     def forward(self, x):
         return self.net(x)
-
 
 def _load_mlp_bundle():
     if not os.path.exists(MLP_MODEL_PATH):
@@ -74,7 +76,6 @@ def _load_mlp_bundle():
 
     return model, scaler, feature_names
 
-
 # =========================
 # VLR 接口辅助函数
 # =========================
@@ -85,21 +86,17 @@ def _vlr_get(path: str, params: dict | None = None):
     res.raise_for_status()
     return res.json()
 
-
 def vlr_search(search_category: str, search_term: str):
     return _vlr_get("/search", {
         "search_category": search_category,
         "search_term": search_term
     })
 
-
 def vlr_get_team(team_id: str):
     return _vlr_get(f"/team/{team_id}")
 
-
 def vlr_get_player(player_id: str):
     return _vlr_get(f"/player/{player_id}")
-
 
 def _extract_first(data: dict, keys: list[str], default=None):
     if not isinstance(data, dict):
@@ -109,7 +106,6 @@ def _extract_first(data: dict, keys: list[str], default=None):
         if value not in [None, ""]:
             return value
     return default
-
 
 def _normalize_search_results(results):
     if isinstance(results, list):
@@ -122,7 +118,6 @@ def _normalize_search_results(results):
                 return value
 
     return []
-
 
 def _parse_team_payload(payload: dict):
     data = payload
@@ -158,7 +153,6 @@ def _parse_team_payload(payload: dict):
         "players": players if isinstance(players, list) else [],
         "raw": data
     }
-
 
 def _parse_player_payload(payload: dict):
     data = payload
@@ -217,7 +211,6 @@ def _parse_player_payload(payload: dict):
         "raw": data
     }
 
-
 def upsert_team_from_vlr_payload(payload: dict):
     parsed = _parse_team_payload(payload)
     source_team_id = parsed["source_team_id"]
@@ -246,7 +239,6 @@ def upsert_team_from_vlr_payload(payload: dict):
         raise
     finally:
         session_db.close()
-
 
 def upsert_player_from_vlr_payload(payload: dict):
     parsed = _parse_player_payload(payload)
@@ -304,7 +296,6 @@ def upsert_player_from_vlr_payload(payload: dict):
     finally:
         session_db.close()
 
-
 def import_single_team_by_source_id(team_source_id: str):
     payload = vlr_get_team(team_source_id)
     parsed = _parse_team_payload(payload)
@@ -338,12 +329,10 @@ def import_single_team_by_source_id(team_source_id: str):
     finally:
         session_db.close()
 
-
 def import_single_player_by_source_id(player_source_id: str):
     payload = vlr_get_player(player_source_id)
     player = upsert_player_from_vlr_payload(payload)
     return player
-
 
 def import_player_by_name_and_bind_team(player_name: str, team_obj: Team | None = None):
     if not player_name:
@@ -402,7 +391,6 @@ def import_player_by_name_and_bind_team(player_name: str, team_obj: Team | None 
     finally:
         session_db.close()
 
-
 def import_players_for_team_obj(team: Team):
     if not team or not team.source_team_id:
         return 0
@@ -446,12 +434,15 @@ def import_players_for_team_obj(team: Team):
 
     return imported_players
 
-
 # =========================
 # 数据同步辅助函数
 # =========================
 
 def upsert_matches(raw_list):
+    """
+    将抓取到的比赛数据插入/更新到数据库
+    返回: inserted, updated
+    """
     adapter = PandaScoreValorantAdapter(api_key=PANDASCORE_API_TOKEN)
     session_db = SessionLocal()
     inserted, updated = 0, 0
@@ -465,10 +456,12 @@ def upsert_matches(raw_list):
             exists = session_db.query(Match).filter(Match.source_match_id == sid).first()
             norm = adapter.normalize_match(raw)
 
+            # SQLite/Text 兜底
             if isinstance(norm.get("raw_json"), (dict, list)):
                 norm["raw_json"] = json.dumps(norm["raw_json"], ensure_ascii=False)
 
             if exists:
+                # 已存在则更新
                 exists.start_time = norm["start_time"]
                 exists.league = norm["league"]
                 exists.team_a = norm["team_a"]
@@ -486,6 +479,7 @@ def upsert_matches(raw_list):
 
         session_db.commit()
         return inserted, updated
+
     except Exception:
         session_db.rollback()
         raise
@@ -494,27 +488,38 @@ def upsert_matches(raw_list):
 
 
 def auto_update_upcoming():
+    """
+    自动更新未来比赛
+    """
     try:
         adapter = PandaScoreValorantAdapter(api_key=PANDASCORE_API_TOKEN)
         raw_list = adapter.fetch_matches(days=30, past_days=0)
         inserted, updated = upsert_matches(raw_list)
-        print(f"[scheduler] upcoming done -> inserted={inserted}, updated={updated}")
+        print(f"[scheduler] upcoming done -> fetched={len(raw_list)}, inserted={inserted}, updated={updated}")
     except Exception as e:
         print(f"[scheduler] upcoming error: {e}")
 
 
 def auto_update_finished():
+    """
+    自动更新已结束比赛
+    这里把 past_days 设大一点，避免老比赛状态长期停留在 not_started
+    """
     try:
         adapter = PandaScoreValorantAdapter(api_key=PANDASCORE_API_TOKEN)
-        raw_list = adapter.fetch_matches(days=0, past_days=30, status="finished")
+        raw_list = adapter.fetch_matches(days=0, past_days=365, status="finished")
         inserted, updated = upsert_matches(raw_list)
-        print(f"[scheduler] finished done -> inserted={inserted}, updated={updated}")
+        print(f"[scheduler] finished done -> fetched={len(raw_list)}, inserted={inserted}, updated={updated}")
     except Exception as e:
         print(f"[scheduler] finished error: {e}")
 
 
 def check_match_reminders():
+    """
+    检查比赛提醒：比赛开始前 15 分钟提醒
+    """
     from datetime import datetime, timedelta
+
     session_db = SessionLocal()
     try:
         now = datetime.utcnow()
@@ -527,24 +532,34 @@ def check_match_reminders():
             .filter(
                 MatchReminder.reminded == 0,
                 Match.start_time.isnot(None),
-                Match.status != 'finished'
+                Match.status != "finished"
             )
             .all()
         )
 
         reminded_count = 0
+
         for reminder, match in reminders:
             try:
-                match_time = datetime.fromisoformat(
-                    match.start_time.replace('Z', '+00:00').replace('+00:00', '')
-                )
+                # start_time 可能是 datetime，也可能是字符串，兼容处理
+                match_time = match.start_time
+
+                if isinstance(match_time, str):
+                    match_time = datetime.fromisoformat(
+                        match_time.replace("Z", "+00:00").replace("+00:00", "")
+                    )
+
                 if reminder_window_start <= match_time <= reminder_window_end:
                     user = session_db.query(User).filter(User.id == reminder.user_id).first()
                     if user:
-                        print(f"[Reminder] 用户 {user.username} 预约的比赛即将开始: {match.team_a} vs {match.team_b} at {match.start_time}")
+                        print(
+                            f"[Reminder] 用户 {user.username} 预约的比赛即将开始: "
+                            f"{match.team_a} vs {match.team_b} at {match.start_time}"
+                        )
 
                     reminder.reminded = 1
                     reminded_count += 1
+
             except Exception as e:
                 print(f"[Reminder] 处理提醒失败: {e}")
                 continue
@@ -561,12 +576,100 @@ def check_match_reminders():
 
 def start_scheduler():
     scheduler = BackgroundScheduler()
-    scheduler.add_job(auto_update_upcoming, "interval", minutes=10, id="upcoming_job", replace_existing=True)
-    scheduler.add_job(auto_update_finished, "interval", minutes=5, id="finished_job", replace_existing=True)
-    scheduler.add_job(check_match_reminders, "interval", minutes=1, id="reminder_job", replace_existing=True)
+
+    # 未来比赛更新
+    scheduler.add_job(
+        auto_update_upcoming,
+        "interval",
+        minutes=10,
+        id="upcoming_job",
+        replace_existing=True
+    )
+
+    # 已结束比赛更新
+    scheduler.add_job(
+        auto_update_finished,
+        "interval",
+        minutes=5,
+        id="finished_job",
+        replace_existing=True
+    )
+
+    # 比赛提醒检查
+    scheduler.add_job(
+        check_match_reminders,
+        "interval",
+        minutes=1,
+        id="reminder_job",
+        replace_existing=True
+    )
+
     scheduler.start()
     return scheduler
 
+from datetime import datetime, timezone, timedelta
+
+CHINA_TZ = timezone(timedelta(hours=8))
+
+def get_display_status(match_obj):
+    """
+    页面显示状态修正：
+    - finished -> finished
+    - not_started 且时间未到 -> not_started
+    - not_started 且时间已到但未超过6小时 -> running
+    - not_started 且时间已过6小时以上 -> stale_not_started
+    - 其他状态原样返回
+    """
+    status = (match_obj.status or "").lower()
+    st = match_obj.start_time
+
+    if not st:
+        return status
+
+    try:
+        if isinstance(st, str):
+            st = datetime.fromisoformat(st.replace("Z", "+00:00"))
+        st = st.astimezone(CHINA_TZ)
+    except Exception:
+        return status
+
+    now = datetime.now(CHINA_TZ)
+
+    # 已结束直接返回
+    if status == "finished":
+        return "finished"
+
+    # 已到开始时间
+    if st <= now:
+        hours_diff = (now - st).total_seconds() / 3600
+
+        # 已经过了很久还没同步，判定为待更新
+        if hours_diff >= 6:
+            return "stale_not_started"
+
+        # 时间已到，但还没结束，也没到待更新阈值，统一显示进行中
+        return "running"
+
+    # 还没到开始时间
+    return "not_started"
+
+def enrich_match_for_display(m):
+    m.display_status = get_display_status(m)
+
+    if m.start_time:
+        try:
+            if isinstance(m.start_time, str):
+                dt_obj = datetime.fromisoformat(m.start_time.replace("Z", "+00:00"))
+            else:
+                dt_obj = m.start_time
+
+            m.start_time_cn = dt_obj.astimezone(CHINA_TZ)
+        except Exception:
+            m.start_time_cn = m.start_time
+    else:
+        m.start_time_cn = None
+
+    return m
 
 # =========================
 # API 接口
@@ -652,7 +755,6 @@ def list_matches():
     finally:
         session_db.close()
 
-
 @app.get("/api/matches/<int:match_id>")
 def match_detail(match_id: int):
     session_db = SessionLocal()
@@ -677,7 +779,6 @@ def match_detail(match_id: int):
         })
     finally:
         session_db.close()
-
 
 @app.get("/api/predict/<int:match_id>")
 def predict_match(match_id: int):
@@ -726,7 +827,6 @@ def predict_match(match_id: int):
     finally:
         session_db.close()
 
-
 @app.route("/api/import", methods=["GET", "POST"])
 def import_matches():
     days = int(request.args.get("days", 7))
@@ -741,7 +841,6 @@ def import_matches():
         "updated": updated
     })
 
-
 @app.route("/api/import_finished", methods=["GET", "POST"])
 def import_finished():
     past_days = int(request.args.get("past_days", 180))
@@ -755,7 +854,6 @@ def import_finished():
         "updated": updated
     })
 
-
 @app.get("/api/leagues")
 def list_leagues():
     session_db = SessionLocal()
@@ -765,7 +863,35 @@ def list_leagues():
         return jsonify(leagues)
     finally:
         session_db.close()
+        
+@app.get("/api/reminders")
+def get_reminders():
+    if "user_id" not in session:
+        return jsonify([])
 
+    session_db = SessionLocal()
+    try:
+        reminders = (
+            session_db.query(MatchReminder, Match)
+            .join(Match, Match.id == MatchReminder.match_id)
+            .filter(MatchReminder.user_id == session["user_id"])
+            .filter(MatchReminder.reminded == 1)
+            .all()
+        )
+
+        result = []
+        for reminder, match in reminders:
+            result.append({
+                "id": reminder.id,
+                "match_id": match.id,
+                "match_text": f"{match.team_a} vs {match.team_b}",
+                "league": match.league,
+                "start_time": str(match.start_time) if match.start_time else "",
+            })
+
+        return jsonify(result)
+    finally:
+        session_db.close()
 
 @app.get("/api/search")
 def api_search():
@@ -787,7 +913,6 @@ def api_search():
         "teams": team_results,
         "players": player_results
     })
-
 
 @app.route("/api/import_team/<team_source_id>", methods=["GET", "POST"])
 def import_team(team_source_id: str):
@@ -833,7 +958,6 @@ def import_team(team_source_id: str):
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-
 @app.route("/api/import_player/<player_source_id>", methods=["GET", "POST"])
 def import_player(player_source_id: str):
     try:
@@ -847,7 +971,6 @@ def import_player(player_source_id: str):
         })
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-
 
 @app.route("/api/import_players_for_all_teams", methods=["GET", "POST"])
 def import_players_for_all_teams():
@@ -905,7 +1028,6 @@ def import_players_for_all_teams():
         "results": results
     })
 
-
 @app.route("/api/import_players_for_selected_teams", methods=["POST"])
 def import_players_for_selected_teams():
     data = request.get_json(silent=True) or {}
@@ -955,7 +1077,6 @@ def import_players_for_selected_teams():
         "results": results
     })
 
-
 @app.get("/api/teams")
 def api_teams():
     session_db = SessionLocal()
@@ -998,7 +1119,6 @@ def api_teams():
     finally:
         session_db.close()
 
-
 @app.get("/api/teams/<int:team_id>")
 def api_team_detail(team_id: int):
     session_db = SessionLocal()
@@ -1035,7 +1155,6 @@ def api_team_detail(team_id: int):
         })
     finally:
         session_db.close()
-
 
 @app.get("/api/players")
 def api_players():
@@ -1084,7 +1203,6 @@ def api_players():
     finally:
         session_db.close()
 
-
 @app.get("/api/players/<int:player_id>")
 def api_player_detail(player_id: int):
     session_db = SessionLocal()
@@ -1110,7 +1228,6 @@ def api_player_detail(player_id: int):
         })
     finally:
         session_db.close()
-
 
 @app.route("/api/bootstrap_50_teams_with_players", methods=["GET", "POST"])
 def bootstrap_50_teams_with_players():
@@ -1216,7 +1333,6 @@ def bootstrap_50_teams_with_players():
         "failed_teams": failed_teams
     })
 
-
 # =========================
 # 页面路由（HTML）
 # =========================
@@ -1224,7 +1340,6 @@ def bootstrap_50_teams_with_players():
 @app.get("/")
 def home():
     return matches_page()
-
 
 @app.get("/matches")
 def matches_page():
@@ -1244,28 +1359,67 @@ def matches_page():
                 .order_by(Match.start_time.desc())
                 .all()
             )
+
+            for m in items:
+                m.display_status = get_display_status(m)
+
+                # 时间转中国时区
+                if m.start_time:
+                    try:
+                        if isinstance(m.start_time, str):
+                            dt_obj = datetime.fromisoformat(m.start_time.replace("Z", "+00:00"))
+                        else:
+                            dt_obj = m.start_time
+
+                        m.start_time_cn = dt_obj.astimezone(CHINA_TZ)
+                    except Exception:
+                        m.start_time_cn = m.start_time
+                else:
+                    m.start_time_cn = None
+
         else:
-            # 默认：已结束30条 + 未结束70条
-            finished_matches = (
+            # 不再直接依赖数据库原始 status 分组
+            all_matches = (
                 session_db.query(Match)
                 .filter(Match.start_time.isnot(None))
-                .filter(Match.status == "finished")
                 .order_by(Match.start_time.desc())
-                .limit(30)
                 .all()
             )
 
-            upcoming_matches = (
-                session_db.query(Match)
-                .filter(Match.start_time.isnot(None))
-                .filter(Match.status != "finished")
-                .order_by(Match.start_time.asc())
-                .limit(70)
-                .all()
-            )
+            finished_matches = []
+            upcoming_matches = []
 
-            # 已结束部分反转，保证时间衔接更自然
-            finished_matches = list(reversed(finished_matches))
+            for m in all_matches:
+                m.display_status = get_display_status(m)
+
+                # 时间转中国时区
+                if m.start_time:
+                    try:
+                        if isinstance(m.start_time, str):
+                            dt_obj = datetime.fromisoformat(m.start_time.replace("Z", "+00:00"))
+                        else:
+                            dt_obj = m.start_time
+
+                        m.start_time_cn = dt_obj.astimezone(CHINA_TZ)
+                    except Exception:
+                        m.start_time_cn = m.start_time
+                else:
+                    m.start_time_cn = None
+
+                if m.display_status == "finished":
+                    finished_matches.append(m)
+                else:
+                    upcoming_matches.append(m)
+
+            # 已结束取最近30条，再反转保证时间衔接更自然
+            finished_matches = list(reversed(finished_matches[:30]))
+
+            # 未结束/待更新按时间升序取前70条
+            upcoming_matches = sorted(
+                upcoming_matches,
+                key=lambda x: x.start_time or ""
+            )[:70]
+
             items = finished_matches + upcoming_matches
 
         return render_template(
@@ -1275,7 +1429,6 @@ def matches_page():
         )
     finally:
         session_db.close()
-
 
 @app.get("/matches/<int:match_id>/view")
 def match_view(match_id: int):
@@ -1325,7 +1478,6 @@ def match_view(match_id: int):
     finally:
         session_db.close()
 
-
 @app.route("/matches/<int:match_id>/comment", methods=["POST"])
 def add_match_comment(match_id: int):
     if "user_id" not in session:
@@ -1348,7 +1500,6 @@ def add_match_comment(match_id: int):
         return redirect(url_for("match_view", match_id=match_id))
     finally:
         session_db.close()
-
 
 @app.route("/matches/<int:match_id>/reminder", methods=["POST"])
 def toggle_match_reminder(match_id: int):
@@ -1376,7 +1527,6 @@ def toggle_match_reminder(match_id: int):
     finally:
         session_db.close()
 
-
 @app.route("/matches/<int:match_id>/favorite", methods=["POST"])
 def toggle_match_favorite(match_id: int):
     if "user_id" not in session:
@@ -1403,7 +1553,6 @@ def toggle_match_favorite(match_id: int):
     finally:
         session_db.close()
 
-
 @app.get("/league/<path:league_name>")
 def league_view(league_name: str):
     session_db = SessionLocal()
@@ -1418,7 +1567,6 @@ def league_view(league_name: str):
         return render_template("league.html", league=league_name, matches=items)
     finally:
         session_db.close()
-
 
 @app.get("/categories")
 def categories_page():
@@ -1445,7 +1593,6 @@ def categories_page():
     finally:
         session_db.close()
 
-
 @app.get("/teams")
 def teams_page():
     session_db = SessionLocal()
@@ -1467,7 +1614,6 @@ def teams_page():
         return render_template("teams.html", teams=items, q=q)
     finally:
         session_db.close()
-
 
 @app.get("/teams/<int:team_id>/view")
 def team_view(team_id: int):
@@ -1494,7 +1640,6 @@ def team_view(team_id: int):
     finally:
         session_db.close()
 
-
 @app.get("/players")
 def players_page():
     session_db = SessionLocal()
@@ -1519,7 +1664,6 @@ def players_page():
     finally:
         session_db.close()
 
-
 @app.get("/players/<int:player_id>/view")
 def player_view(player_id: int):
     session_db = SessionLocal()
@@ -1538,7 +1682,30 @@ def player_view(player_id: int):
     finally:
         session_db.close()
 
+@app.post("/api/reminders/<int:reminder_id>/dismiss")
+def dismiss_reminder(reminder_id: int):
+    if "user_id" not in session:
+        return jsonify({"error": "unauthorized"}), 401
 
+    session_db = SessionLocal()
+    try:
+        reminder = (
+            session_db.query(MatchReminder)
+            .filter(MatchReminder.id == reminder_id)
+            .filter(MatchReminder.user_id == session["user_id"])
+            .first()
+        )
+
+        if not reminder:
+            return jsonify({"error": "not found"}), 404
+
+        # 这里简单处理：删除这条提醒，避免重复显示
+        session_db.delete(reminder)
+        session_db.commit()
+
+        return jsonify({"ok": True})
+    finally:
+        session_db.close()
 # =========================
 # 用户功能
 # =========================
@@ -1571,7 +1738,6 @@ def register():
     finally:
         session_db.close()
 
-
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "GET":
@@ -1593,12 +1759,10 @@ def login():
     finally:
         session_db.close()
 
-
 @app.route("/logout")
 def logout():
     session.clear()
     return redirect(url_for("login"))
-
 
 @app.route("/profile", methods=["GET", "POST"])
 def profile():
@@ -1614,7 +1778,14 @@ def profile():
 
         total_matches = session_db.query(Match).count()
         total_leagues = session_db.query(Match.league).filter(Match.league.isnot(None)).distinct().count()
-        days_joined = (datetime.utcnow() - user.created_at).days if user.created_at else 0
+
+        if user.created_at:
+           created_at = user.created_at
+           if created_at.tzinfo is None:
+              created_at = created_at.replace(tzinfo=timezone.utc)
+           days_joined = (datetime.now(timezone.utc) - created_at).days
+        else:
+            days_joined = 0
 
         message = None
         message_type = None
@@ -1663,7 +1834,14 @@ def profile():
             .order_by(Match.start_time.desc().nullslast())
             .all()
         )
-        my_reminders = [{"reminder": reminder, "match": match} for reminder, match in my_reminders_data]
+
+        my_reminders = []
+        for reminder, match in my_reminders_data:
+            enrich_match_for_display(match)
+            my_reminders.append({
+                "reminder": reminder,
+                "match": match
+            })
 
         my_favorites_data = (
             session_db.query(MatchFavorite, Match)
@@ -1672,7 +1850,14 @@ def profile():
             .order_by(MatchFavorite.created_at.desc())
             .all()
         )
-        my_favorites = [{"favorite": favorite, "match": match} for favorite, match in my_favorites_data]
+
+        my_favorites = []
+        for favorite, match in my_favorites_data:
+            enrich_match_for_display(match)
+            my_favorites.append({
+                "favorite": favorite,
+                "match": match
+            })
 
         return render_template(
             "profile.html",
@@ -1690,7 +1875,6 @@ def profile():
         )
     finally:
         session_db.close()
-
 
 @app.route("/profile/update", methods=["POST"])
 def update_profile():
@@ -1742,7 +1926,6 @@ def update_profile():
     finally:
         session_db.close()
 
-
 @app.route("/profile/avatar", methods=["POST"])
 def upload_avatar():
     if "user_id" not in session:
@@ -1776,7 +1959,6 @@ def upload_avatar():
         session_db.close()
 
     return redirect(url_for("profile"))
-
 
 # =========================
 # 社区功能路由
@@ -1826,7 +2008,6 @@ def community():
     finally:
         session_db.close()
 
-
 @app.route("/community/new", methods=["GET", "POST"])
 def create_post():
     if "user_id" not in session:
@@ -1872,7 +2053,6 @@ def create_post():
     finally:
         session_db.close()
 
-
 @app.route("/community/post/<int:post_id>")
 def post_detail(post_id):
     session_db = SessionLocal()
@@ -1908,7 +2088,6 @@ def post_detail(post_id):
     finally:
         session_db.close()
 
-
 @app.route("/community/post/<int:post_id>/like")
 def like_post(post_id):
     if "user_id" not in session:
@@ -1931,7 +2110,6 @@ def like_post(post_id):
         return redirect(url_for("post_detail", post_id=post_id))
     finally:
         session_db.close()
-
 
 @app.route("/community/post/<int:post_id>/comment", methods=["POST"])
 def add_comment(post_id):
@@ -1956,7 +2134,6 @@ def add_comment(post_id):
     finally:
         session_db.close()
 
-
 @app.route("/community/post/<int:post_id>/delete", methods=["POST"])
 def delete_post(post_id):
     if "user_id" not in session:
@@ -1977,7 +2154,6 @@ def delete_post(post_id):
         return redirect(url_for("community"))
     finally:
         session_db.close()
-
 
 @app.route("/community/post/<int:post_id>/edit", methods=["GET", "POST"])
 def edit_post(post_id):
@@ -2011,7 +2187,6 @@ def edit_post(post_id):
         return redirect(url_for("post_detail", post_id=post_id))
     finally:
         session_db.close()
-
 
 # =========================
 # 程序入口

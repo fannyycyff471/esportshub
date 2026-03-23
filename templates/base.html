@@ -421,12 +421,62 @@
     ::-webkit-scrollbar-thumb:hover {
       background: var(--text-secondary);
     }
+
+    @keyframes slideDown {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
   </style>
   {% block head %}{% endblock %}
 </head>
 
 <body>
   <nav class="navbar">
+    <!-- 🔔 顶部提醒条 -->
+<div id="top-reminder-bar" style="
+  display:none;
+  position:fixed;
+  top:72px;
+  left:0;
+  right:0;
+  z-index:999;
+  background:linear-gradient(135deg,#f59e0b,#f97316);
+  color:white;
+  padding:12px 16px;
+  box-shadow:0 4px 16px rgba(0,0,0,.15);
+  animation: slideDown 0.4s ease;
+">
+  <div style="
+    max-width:1400px;
+    margin:0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  ">
+    <div id="top-reminder-text">
+      🔔 你预约的比赛即将开始
+    </div>
+
+    <button id="top-reminder-close" style="
+      border:none;
+      background:rgba(0,0,0,0.3);
+      color:white;
+      padding:6px 10px;
+      border-radius:8px;
+      cursor:pointer;
+    ">
+      关闭
+    </button>
+  </div>
+</div>
     <div class="navbar-inner">
       <a href="/" class="brand">
         <div class="brand-logo">E</div>
@@ -501,6 +551,65 @@
     </div>
   </main>
 
-  {% block scripts %}{% endblock %}
+ {% block scripts %}{% endblock %}
+
+<script>
+(function () {
+  let currentReminderId = null;
+
+  function showReminder(reminder) {
+    const bar = document.getElementById("top-reminder-bar");
+    const text = document.getElementById("top-reminder-text");
+
+    if (!bar || !text) return;
+
+    currentReminderId = reminder.id;
+    text.innerText = `🔔 你预约的比赛即将开始：${reminder.match_text}`;
+    bar.style.display = "block";
+  }
+
+  function hideReminder() {
+    const bar = document.getElementById("top-reminder-bar");
+    if (bar) bar.style.display = "none";
+  }
+
+  function fetchReminders() {
+    fetch("/api/reminders")
+      .then(res => res.json())
+      .then(data => {
+        if (data.length > 0) {
+          showReminder(data[0]);
+        } else {
+          hideReminder();
+        }
+      })
+      .catch(() => {});
+  }
+
+  const closeBtn = document.getElementById("top-reminder-close");
+  if (closeBtn) {
+    closeBtn.addEventListener("click", function () {
+      if (!currentReminderId) {
+        hideReminder();
+        return;
+      }
+
+      fetch(`/api/reminders/${currentReminderId}/dismiss`, {
+        method: "POST"
+      }).then(() => {
+        hideReminder();
+        currentReminderId = null;
+      });
+    });
+  }
+
+  // 页面加载时检查一次
+  fetchReminders();
+
+  // 每10秒检查一次
+  setInterval(fetchReminders, 10000);
+})();
+</script>
+
 </body>
 </html>

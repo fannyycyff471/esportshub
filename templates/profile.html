@@ -711,152 +711,166 @@
     </div>
 
     <!-- My Reminders Tab -->
-    <div id="tab-reminders" class="tab-content" style="display: none;">
-      <div class="content-card">
-        <div class="card-header-bar">
-          <div class="card-header-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-            我的预约
-          </div>
-        </div>
-        <div class="card-body">
-          {% if my_reminders %}
-            <div class="my-reminders-list">
-              {% for item in my_reminders %}
-                <div class="my-reminder-item">
-                  <div class="reminder-match-info">
-                    <div class="reminder-teams">
-                      <span class="team-name">{{ item.match.team_a or 'TBD' }}</span>
-                      <span class="vs-text">VS</span>
-                      <span class="team-name">{{ item.match.team_b or 'TBD' }}</span>
-                    </div>
-                    <div class="reminder-meta">
-                      {% if item.match.league %}
-                        <span class="reminder-league">{{ item.match.league }}</span>
-                      {% endif %}
-                      <span class="reminder-time">
-                        {% if item.match.start_time %}
-                          {{ item.match.start_time[:10] }} {{ item.match.start_time[11:16] }}
-                        {% else %}
-                          时间待定
-                        {% endif %}
-                      </span>
-                      {% if item.match.status == 'running' or item.match.status == 'live' %}
-                        <span class="reminder-status status-live">进行中</span>
-                      {% elif item.match.status == 'finished' %}
-                        <span class="reminder-status status-finished">已结束</span>
-                      {% else %}
-                        <span class="reminder-status status-upcoming">未开始</span>
-                      {% endif %}
-                    </div>
-                  </div>
-                  <div class="reminder-actions">
-                    <a href="/matches/{{ item.match.id }}/view" class="btn-action btn-view" title="查看比赛">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                      </svg>
-                    </a>
-                    <form method="POST" action="/matches/{{ item.match.id }}/reminder" style="display: inline;">
-                      <button type="submit" class="btn-action btn-delete" title="取消预约">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                          <polyline points="3 6 5 6 21 6"></polyline>
-                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                        </svg>
-                      </button>
-                    </form>
-                  </div>
-                </div>
-              {% endfor %}
-            </div>
-          {% else %}
-            <div class="empty-reminders">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-              </svg>
-              <p>还没有预约任何比赛</p>
-              <a href="/matches" class="btn-new-post-link">去预约比赛</a>
-            </div>
-          {% endif %}
-        </div>
+<div id="tab-reminders" class="tab-content" style="display: none;">
+  <div class="content-card">
+    <div class="card-header-bar">
+      <div class="card-header-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        我的预约
       </div>
     </div>
+    <div class="card-body">
+      {% if my_reminders %}
+        <div class="my-reminders-list">
+          {% for item in my_reminders %}
+            <div class="my-reminder-item">
+              <div class="reminder-match-info">
+                <div class="reminder-teams">
+                  <span class="team-name">{{ item.match.team_a or 'TBD' }}</span>
+                  <span class="vs-text">VS</span>
+                  <span class="team-name">{{ item.match.team_b or 'TBD' }}</span>
+                </div>
+
+                <div class="reminder-meta">
+                  {% if item.match.league %}
+                    <span class="reminder-league">{{ item.match.league }}</span>
+                  {% endif %}
+
+                  <span class="reminder-time">
+                    {% if item.match.start_time_cn %}
+                      {{ item.match.start_time_cn.strftime("%Y-%m-%d %H:%M") }}
+                    {% else %}
+                      时间待定
+                    {% endif %}
+                  </span>
+
+                  {% set s = (item.match.display_status or '')|lower %}
+                  {% if s == 'running' %}
+                    <span class="reminder-status status-live">进行中</span>
+                  {% elif s == 'finished' %}
+                    <span class="reminder-status status-finished">已结束</span>
+                  {% elif s == 'stale_not_started' %}
+                    <span class="reminder-status status-upcoming" style="background:#fff3e6;color:#f59e0b;">待更新</span>
+                  {% else %}
+                    <span class="reminder-status status-upcoming">未开始</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="reminder-actions">
+                <a href="/matches/{{ item.match.id }}/view" class="btn-action btn-view" title="查看比赛">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </a>
+
+                <form method="POST" action="/matches/{{ item.match.id }}/reminder" style="display: inline;">
+                  <button type="submit" class="btn-action btn-delete" title="取消预约">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-reminders">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <p>还没有预约任何比赛</p>
+          <a href="/matches" class="btn-new-post-link">去预约比赛</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
 
     <!-- My Favorites Tab -->
-    <div id="tab-favorites" class="tab-content" style="display: none;">
-      <div class="content-card">
-        <div class="card-header-bar">
-          <div class="card-header-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-            </svg>
-            我的收藏
-          </div>
-        </div>
-        <div class="card-body">
-          {% if my_favorites %}
-            <div class="my-reminders-list">
-              {% for item in my_favorites %}
-                <div class="my-reminder-item">
-                  <div class="reminder-match-info">
-                    <div class="reminder-teams">
-                      <span class="team-name">{{ item.match.team_a or 'TBD' }}</span>
-                      <span class="vs-text">VS</span>
-                      <span class="team-name">{{ item.match.team_b or 'TBD' }}</span>
-                    </div>
-                    <div class="reminder-meta">
-                      {% if item.match.league %}
-                        <span class="reminder-league">{{ item.match.league }}</span>
-                      {% endif %}
-                      <span class="reminder-time">
-                        {% if item.match.start_time %}
-                          {{ item.match.start_time[:10] }} {{ item.match.start_time[11:16] }}
-                        {% else %}
-                          时间待定
-                        {% endif %}
-                      </span>
-                      {% if item.match.status == 'running' or item.match.status == 'live' %}
-                        <span class="reminder-status status-live">进行中</span>
-                      {% elif item.match.status == 'finished' %}
-                        <span class="reminder-status status-finished">已结束</span>
-                      {% else %}
-                        <span class="reminder-status status-upcoming">未开始</span>
-                      {% endif %}
-                    </div>
-                  </div>
-                  <div class="reminder-actions">
-                    <a href="/matches/{{ item.match.id }}/view" class="btn-action btn-view" title="查看比赛">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                        <circle cx="12" cy="12" r="3"></circle>
-                      </svg>
-                    </a>
-                    <form method="POST" action="/matches/{{ item.match.id }}/favorite" style="display: inline;">
-                      <button type="submit" class="btn-action btn-favorite-active" title="取消收藏">
-                        <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
-                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                        </svg>
-                      </button>
-                    </form>
-                  </div>
-                </div>
-              {% endfor %}
-            </div>
-          {% else %}
-            <div class="empty-reminders">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-              <p>还没有收藏任何比赛</p>
-              <a href="/matches" class="btn-new-post-link">去浏览比赛</a>
-            </div>
-          {% endif %}
-        </div>
+<div id="tab-favorites" class="tab-content" style="display: none;">
+  <div class="content-card">
+    <div class="card-header-bar">
+      <div class="card-header-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        我的收藏
       </div>
+    </div>
+    <div class="card-body">
+      {% if my_favorites %}
+        <div class="my-reminders-list">
+          {% for item in my_favorites %}
+            <div class="my-reminder-item">
+              <div class="reminder-match-info">
+                <div class="reminder-teams">
+                  <span class="team-name">{{ item.match.team_a or 'TBD' }}</span>
+                  <span class="vs-text">VS</span>
+                  <span class="team-name">{{ item.match.team_b or 'TBD' }}</span>
+                </div>
+
+                <div class="reminder-meta">
+                  {% if item.match.league %}
+                    <span class="reminder-league">{{ item.match.league }}</span>
+                  {% endif %}
+
+                  <span class="reminder-time">
+                    {% if item.match.start_time_cn %}
+                      {{ item.match.start_time_cn.strftime("%Y-%m-%d %H:%M") }}
+                    {% else %}
+                      时间待定
+                    {% endif %}
+                  </span>
+
+                  {% set s = (item.match.display_status or '')|lower %}
+                  {% if s == 'running' %}
+                    <span class="reminder-status status-live">进行中</span>
+                  {% elif s == 'finished' %}
+                    <span class="reminder-status status-finished">已结束</span>
+                  {% elif s == 'stale_not_started' %}
+                    <span class="reminder-status status-upcoming" style="background:#fff3e6;color:#f59e0b;">待更新</span>
+                  {% else %}
+                    <span class="reminder-status status-upcoming">未开始</span>
+                  {% endif %}
+                </div>
+              </div>
+
+              <div class="reminder-actions">
+                <a href="/matches/{{ item.match.id }}/view" class="btn-action btn-view" title="查看比赛">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </a>
+
+                <form method="POST" action="/matches/{{ item.match.id }}/favorite" style="display: inline;">
+                  <button type="submit" class="btn-action btn-favorite-active" title="取消收藏">
+                    <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-reminders">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <p>还没有收藏任何比赛</p>
+          <a href="/matches" class="btn-new-post-link">去浏览比赛</a>
+        </div>
+      {% endif %}
     </div>
   </div>
 </div>

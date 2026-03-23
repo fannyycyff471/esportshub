@@ -404,21 +404,21 @@
 
 <div class="stats-bar">
   <div class="stat-item">
-    <span class="stat-value">{{ matches|length }}</span>
-    <span class="stat-label">场比赛</span>
-  </div>
-  <div class="stat-item">
-    <span class="stat-value">{{ matches|selectattr('status', 'equalto', 'running')|list|length }}</span>
-    <span class="stat-label">进行中</span>
-  </div>
-  <div class="stat-item">
-    <span class="stat-value">{{ matches|selectattr('status', 'equalto', 'finished')|list|length }}</span>
-    <span class="stat-label">已结束</span>
-  </div>
-  <div class="stat-item">
-    <span class="stat-value">{{ matches|selectattr('status', 'equalto', 'not_started')|list|length }}</span>
-    <span class="stat-label">未开始</span>
-  </div>
+  <span class="stat-value">{{ matches|selectattr('display_status', 'equalto', 'running')|list|length }}</span>
+  <span class="stat-label">进行中</span>
+</div>
+<div class="stat-item">
+  <span class="stat-value">{{ matches|selectattr('display_status', 'equalto', 'finished')|list|length }}</span>
+  <span class="stat-label">已结束</span>
+</div>
+<div class="stat-item">
+  <span class="stat-value">{{ matches|selectattr('display_status', 'equalto', 'not_started')|list|length }}</span>
+  <span class="stat-label">未开始</span>
+</div>
+<div class="stat-item">
+  <span class="stat-value">{{ matches|selectattr('display_status', 'equalto', 'stale_not_started')|list|length }}</span>
+  <span class="stat-label">待更新</span>
+</div>
 </div>
 
 <div class="search-bar-card">
@@ -439,7 +439,7 @@
 <div class="filters-bar">
   <button class="filter-btn active" onclick="filterMatches(event, 'all')">全部</button>
   <button class="filter-btn" onclick="filterMatches(event, 'live')">进行中</button>
-  <button class="filter-btn" onclick="filterMatches(event, 'upcoming')">未开始</button>
+  <button class="filter-btn" onclick="filterMatches(event, 'upcoming')">未开始/待更新</button>
   <button class="filter-btn" onclick="filterMatches(event, 'finished')">已结束</button>
 </div>
 
@@ -459,11 +459,15 @@
     </thead>
     <tbody>
       {% for m in matches %}
-      <tr class="match-row" data-status="{{ m.status or 'not_started' }}">
-        <td class="cell-time">
-          <div class="time-main">{{ m.start_time[11:16] if m.start_time and m.start_time|length >= 16 else '--:--' }}</div>
-          <div class="time-sub">{{ m.start_time[:10] if m.start_time and m.start_time|length >= 10 else '待定' }}</div>
-        </td>
+      <tr class="match-row" data-status="{{ m.display_status or 'not_started' }}">
+ <td class="cell-time">
+  <div class="time-main">
+    {{ m.start_time_cn.strftime("%H:%M") if m.start_time_cn else '--:--' }}
+  </div>
+  <div class="time-sub">
+    {{ m.start_time_cn.strftime("%Y-%m-%d") if m.start_time_cn else '待定' }}
+  </div>
+</td>
         <td class="cell-league">
           {% if m.league %}
             <a href="/league/{{ m.league|urlencode }}">{{ m.league }}</a>
@@ -497,15 +501,17 @@
           {% endif %}
         </td>
         <td class="cell-status">
-          {% set s = (m.status or '')|lower %}
-          {% if s == 'running' %}
-            <span class="status-text status-live">进行中</span>
-          {% elif s == 'finished' %}
-            <span class="status-text status-finished">已结束</span>
-          {% else %}
-            <span class="status-text status-upcoming">未开始</span>
-          {% endif %}
-        </td>
+  {% set s = (m.display_status or '')|lower %}
+  {% if s == 'running' %}
+    <span class="status-text status-live">进行中</span>
+  {% elif s == 'finished' %}
+    <span class="status-text status-finished">已结束</span>
+  {% elif s == 'stale_not_started' %}
+    <span class="status-text" style="color:#f59e0b;">待更新</span>
+  {% else %}
+    <span class="status-text status-upcoming">未开始</span>
+  {% endif %}
+</td>
         <td class="cell-action">
           <a href="/matches/{{ m.id }}/view" class="btn-detail">
             详情
@@ -548,7 +554,7 @@ function filterMatches(event, type) {
       row.style.display = '';
     } else if (type === 'live' && status === 'running') {
       row.style.display = '';
-    } else if (type === 'upcoming' && status === 'not_started') {
+    } else if (type === 'upcoming' && (status === 'not_started' || status === 'stale_not_started')) {
       row.style.display = '';
     } else if (type === 'finished' && status === 'finished') {
       row.style.display = '';
